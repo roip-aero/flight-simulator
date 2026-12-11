@@ -1,0 +1,26 @@
+# .NET
+bin/
+obj/
+!sitl/bin/
+*.user
+
+# Node
+node_modules/
+instructor/dist/
+
+# Built instructor app (vite build output served by the host)
+host/UavTrainer.Host/wwwroot/
+
+# Python
+.venv/
+__pycache__/
+
+# SITL runtime output (eeprom, logs)
+sitl/run/
+
+# Terrain: raw downloads and generated tiles are large; rebuild with terrain/ scripts
+terrain/data/
+terrain/out/
+
+# Local Claude settings
+.claude/settings.local.json

@@ -1,0 +1,56 @@
+# SITL seats
+
+Pinned ArduPilot SITL (ArduPlane `PlaneStable`, 4.7.4-beta1, commit in `bin/git.txt`). These are the Cygwin binaries Mission Planner uses, from `firmware.ardupilot.org/Tools/MissionPlanner/sitl/PlaneStable/`. They run natively on Windows with no network.
+
+## Run a seat
+
+```powershell
+./sitl/run-seat.ps1 -Instance 0 -Wipe
+```
+
+- Instance N: SERIAL0 on TCP `5760+10N` (host router), SERIAL1 on `5762+10N` (spare).
+- Params are `params/quadplane.parm` (ArduPilot autotest defaults) + `params/seat.parm` (ours).
+- Runtime output goes to `run/seatN/`.
+
+## Windows, Linux and Docker
+
+The pinned `bin/ArduPlane.elf` is a **Cygwin Windows build**: it runs natively on Windows only. The host launcher (`UavTrainer.Sitl`) picks the SITL binary in this order:
+
+1. the `executable` argument to `SeatLauncher`,
+2. the `UAVTRAINER_SITL_EXE` environment variable (relative paths resolve against `sitl/`),
+3. `bin/ArduPlane.elf`.
+
+On Linux or in Docker, build ArduPlane SITL natively from the commit in `bin/git.txt` (`./waf configure --board sitl && ./waf plane`) and point `UAVTRAINER_SITL_EXE` at it. The params, ports and gimbal arguments are the same. Not yet tried: this path is untested on Linux. `run-seat.ps1` is Windows-only; the host launcher replaces it.
+
+## Gotchas found in the day 1 spikes
+
+- **SITL exits when the SERIAL0 TCP client disconnects.** The host must hold that connection for the life of the seat.
+- **SERIAL0 starts with a text banner** (`Init ArduPlane V…`, free RAM, etc.) before any MAVLink frame. The router must skip bytes until a frame header (0xFE v1 / 0xFD v2).
+- **A PANIC leaves the process alive, holding its ports.** Kill `ArduPlane.elf` before relaunching (note: the process name includes `.elf`).
+- **`EXTENDED_SYS_STATE` (VTOL and landed state) isn't in any default stream.** Request it with `MAV_CMD_SET_MESSAGE_INTERVAL`.
+- **Gimbal messages are MAVLink 2 only** (pymavlink: `MAVLINK20=1`, dialect `ardupilotmega`).
+- **Serial-device names for `--serial5=sim:<name>:`**: `siyi_zt30`, `topotek`, `viewpro`, `avt_cm62_gimbal`. An unknown name causes a PANIC.
+- **The simulated gimbal is a separate MAVLink component (sysid 1, compid 154).** The router must forward its traffic.
+- **SITL has no terrain unless given terrain data**, so it flies over a flat earth at home altitude. Real terrain under the aircraft (AGL, collisions with the Tucson Mountains) needs SITL terrain files. Not done yet.
+
+## Parameter reference (verified in this build)
+
+| Purpose | Parameter / value |
+|---|---|
+| GPS loss | `SIM_GPS1_ENABLE` 0 / 1 (`SIM_GPS_DISABLE` no longer exists) |
+| Pusher (forward) motor | output 3 (`SERVO3_FUNCTION` 70 = throttle) → `SIM_ENGINE_FAIL` bit 2 |
+| VTOL motors 1–4 | outputs 5–8 (`SERVO5..8_FUNCTION` 33–36) → `SIM_ENGINE_FAIL` bits 4–7 |
+| Failed motor thrust scale | `SIM_ENGINE_MUL` (0 = dead) |
+| Battery | `SIM_BATT_VOLTAGE`, `SIM_BATT_CAP_AH` |
+| Wind | `SIM_WIND_SPD`, `SIM_WIND_DIR`, `SIM_WIND_TURB` |
+| RC failure | `SIM_RC_FAIL` |
+| Datalink-loss failsafe | `FS_GCS_ENABL` 1, `FS_LONG_TIMEOUT` 5, `FS_LONG_ACTN` 1 (RTL), `Q_RTL_MODE` 1 (VTOL land) |
+
+`FS_SHORT_TIMEOUT` and `SYSID_MYGCS` no longer exist in this build. Don't rely on them.
+
+## Spikes
+
+- `spikes/s0_s2_flight.py`: scripted lesson. VTOL takeoff → transition → waypoints → GPS loss → datalink loss → failsafe RTL → VTOL landing. Also dumps the parameter names above.
+- `spikes/s1_gimbal.py`: commands the gimbal the way QGC does (`DO_GIMBAL_MANAGER_PITCHYAW`) and checks `GIMBAL_DEVICE_ATTITUDE_STATUS`.
+
+Setup: `py -3.13 -m venv sitl/.venv` then `sitl/.venv/Scripts/pip install pymavlink`.

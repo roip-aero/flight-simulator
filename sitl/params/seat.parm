@@ -1,0 +1,16 @@
+# Seat params layered on top of quadplane.parm (vendor defaults from ArduPilot autotest).
+
+# Datalink loss -> RTL, ending in a VTOL landing at home (ADR 0001, spec "Malfunction mapping").
+Q_RTL_MODE       1
+FS_GCS_ENABL     1
+FS_LONG_TIMEOUT  5
+FS_LONG_ACTN     1
+
+# Simulated MAVLink gimbal v2 (AVT CM62) on SERIAL5 (launch arg --serial5=sim:avt_cm62_gimbal:).
+# The simulated Siyi ZT30 (MNT1_TYPE 8) was tried first: its roll runs away to +-90 deg.
+MNT1_TYPE        6
+SERIAL5_PROTOCOL 2
+MNT1_PITCH_MIN   -90
+MNT1_PITCH_MAX   25
+MNT1_YAW_MIN     -160
+MNT1_YAW_MAX     160
