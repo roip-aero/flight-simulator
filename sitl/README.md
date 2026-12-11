@@ -22,6 +22,16 @@ The pinned `bin/ArduPlane.elf` is a **Cygwin Windows build**: it runs natively o
 
 On Linux or in Docker, build ArduPlane SITL natively from the commit in `bin/git.txt` (`./waf configure --board sitl && ./waf plane`) and point `UAVTRAINER_SITL_EXE` at it. The params, ports and gimbal arguments are the same. Not yet tried: this path is untested on Linux. `run-seat.ps1` is Windows-only; the host launcher replaces it.
 
+## MAVLink router (`host/UavTrainer.Mavlink`)
+
+`SeatRouter` joins one seat's SERIAL0 stream to its QGC over UDP. Frames are forwarded byte for byte; the host decodes heartbeat, attitude, global position, extended sys state and the gimbal's attitude status into `SeatTelemetry`.
+
+- QGC listens on UDP 14550 by default, so point `SeatRouterOptions.Qgc` at that port on the seat's PC. The router follows QGC's source address for replies.
+- `LinkDropped = true` blocks frames both ways between SITL and QGC (datalink loss). The host keeps its telemetry and can still send its own commands.
+- The host never sends heartbeats of its own. SITL's `FS_GCS` failsafe must see only the trainee's QGC, or datalink loss would never trigger.
+- The router requests `EXTENDED_SYS_STATE` itself after the first autopilot heartbeat.
+- The CRC is not checked on forwarded frames (trusted local link); only the host's own frames are built with a CRC.
+
 ## Gotchas found in the day 1 spikes
 
 - **SITL exits when the SERIAL0 TCP client disconnects.** The host must hold that connection for the life of the seat.
