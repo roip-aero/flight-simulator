@@ -31,7 +31,7 @@ Logins/users, trainee roster, scoring/grading, reactive CGF AI, 3D (IG) debrief 
 | Autopilot + physics | ArduPilot SITL (ArduPlane, `--model quadplane`), prebuilt Windows binaries, pinned in repo |
 | Trainee GCS | QGroundControl (MAVLink), UDP H.264 video on port 5600 |
 | Image generator (IG) | Unreal Engine 5.8 + Cesium for Unreal 2.32, payload camera only |
-| Host | C# / .NET 8, single ASP.NET Core process |
+| Host | C# / .NET 10, single ASP.NET Core process |
 | Instructor app | React + CesiumJS (served by host), REST + SignalR |
 | Host ↔ IG | Custom minimal CIGI 3.3 subset (see ADR 0002) |
 | Entity interop | DIS v7 via OpenDisNet behind a thin interface |
@@ -60,7 +60,7 @@ Instructor PC                                   GCS PC (one per extra seat)
 
 - All SITL instances run on the instructor PC; GCS PCs run only the IG and QGC (ADR 0004).
 - QGC never talks to SITL directly: the host routes MAVLink per seat, which gives datalink-loss injection, recording, instructor telemetry and `SIM_*` parameter injection in one place.
-- Gimbal: QGC joystick → `DO_GIMBAL_MANAGER_PITCHYAW` → host → SITL simulated gimbal (`MNT1_TYPE` + `--serial5=sim:…`) → `GIMBAL_DEVICE_ATTITUDE_STATUS` → host → IG view.
+- Gimbal: QGC joystick → `DO_GIMBAL_MANAGER_PITCHYAW` → host → SITL simulated MAVLink v2 gimbal (AVT CM62: `MNT1_TYPE` 6, `--serial5=sim:avt_cm62_gimbal:`) → `GIMBAL_DEVICE_ATTITUDE_STATUS` → host → IG view.
 - IG renders the payload view, encodes H.264 (NVENC/FFmpeg), streams RTP/UDP to the seat's QGC video widget.
 - Weather/IR rendering uses only built-in Unreal features (Sky Atmosphere, Volumetric Clouds, Height Fog, Niagara rain); IR = post-process white-hot/black-hot palette with stencil-tagged hot objects.
 
@@ -68,9 +68,9 @@ Instructor PC                                   GCS PC (one per extra seat)
 
 | Malfunction | Mechanism |
 |---|---|
-| Pusher engine failure | `SIM_ENGINE_FAIL` bitmask + `SIM_ENGINE_MUL` on forward motor output |
-| Single VTOL motor failure | same, on the chosen VTOL motor output |
-| GPS loss | `SIM_GPS1_ENABLE=0` (`SIM_GPS_DISABLE=1` on older builds — check pinned build) |
+| Pusher engine failure | `SIM_ENGINE_FAIL` bit 2 (output 3) + `SIM_ENGINE_MUL` 0 |
+| Single VTOL motor failure | `SIM_ENGINE_FAIL` bit 4–7 (outputs 5–8) + `SIM_ENGINE_MUL` 0 |
+| GPS loss | `SIM_GPS1_ENABLE=0` |
 | Low battery | `SIM_BATT_VOLTAGE` / `SIM_BATT_CAP_AH` |
 | Datalink loss | host drops MAVLink packets for the seat; GCS failsafe → RTL ending in VTOL landing (fixed in seat params) |
 | Camera failure | CIGI command to the seat's IG (blank/frozen video) |
@@ -106,7 +106,7 @@ One class, 2 seats, 2 PCs (instructor PC hosts seat 1, GCS PC hosts seat 2).
 ## Repo layout
 
 ```
-host/         .NET 8 host
+host/         .NET 10 host
 ig/           Unreal project
 instructor/   React + CesiumJS
 terrain/      offline pipeline: GDAL → quantized-mesh terrain + imagery tiles
@@ -117,12 +117,7 @@ GLOSSARY.md
 
 ## Day-1 risks to spike
 
-- SITL simulated gimbal on QuadPlane (recipe only exercised on Copter in autotests).
-- SimBlocks CIGI-Unreal plugin — one-day timebox; adopt only if it works immediately, otherwise custom subset.
-- Local TMS/imagery overlay in Cesium for Unreal (one unresolved forum report of failure).
-- Quantized-mesh generation from 3DEP DEM (ctb fork `master-quantized-mesh` or `quantized-mesh-encoder`).
-- Exact SITL parameter names in the pinned build (`SIM_GPS1_ENABLE` vs `SIM_GPS_DISABLE`).
-- Unreal H.264 encode → QGC latency.
+Results are in [spikes-day1.md](spikes-day1.md). Still open: SimBlocks CIGI plugin, Cesium for Unreal local tiles, Unreal H.264 → QGC latency (all need a GPU PC). New from the spikes: SITL needs terrain data from the same DEM so AGL matches the IG.
 
 ## Data attribution
 

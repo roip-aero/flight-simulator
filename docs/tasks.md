@@ -20,7 +20,7 @@ Workstreams map to people:
 | G0 | UE 5.8 project in `ig/` + Cesium for Unreal 2.32, loading T1's local terrain and imagery (no ion). | G | 1 | Unreal shows Marana from local tiles (needs T1; start with a small test tile) |
 | G1 | Spike: SimBlocks CIGI-Unreal plugin, timeboxed to 1 day. | G | 1 | Go/no-go decision recorded in ADR 0002 |
 | G2 | Spike: render target → NVENC/FFmpeg H.264 → RTP/UDP → QGC video widget on port 5600. Measure latency. | G | 1 | Unreal view visible inside QGC |
-| U0 | Scaffold `instructor/` (React + Vite + CesiumJS, offline assets) and the `host/` ASP.NET Core skeleton serving it. | U | 1 | Host serves the app; CesiumJS globe loads with no network |
+| U0 | Scaffold `instructor/` (React + Vite + CesiumJS, offline assets) and the `host/` ASP.NET Core skeleton serving it. | U | 1 | Host serves the app; CesiumJS globe loads with no network. **Done.** |
 
 **Checkpoint, end of day 2:** all spikes are resolved, and any fallbacks are chosen and written into the spec.
 
@@ -30,7 +30,8 @@ Workstreams map to people:
 |---|---|---|---|---|
 | S3 | Seat launcher: host starts/stops SITL with `-I n`, home position, seat params, `SYSID_THISMAV` per seat. | S | 1 | S0 |
 | S4 | MAVLink router per seat: SITL ↔ host ↔ QGC (UDP). Parses position, attitude, gimbal and mode. Includes a drop-packets switch for datalink loss. | S | 2 | S3 |
-| S5 | Fixed GCS-failsafe seat params: datalink loss → RTL → VTOL land at home. | S | 0.5 | S0 |
+| S5 | Fixed GCS-failsafe seat params: datalink loss → RTL → VTOL land at home. **Done in `sitl/params/seat.parm`.** | S | 0.5 | S0 |
+| S5b | SITL terrain: generate SITL terrain data from the same 3DEP DEM so AGL and collisions match the IG. | S | 1 | T2 |
 | G3 | CIGI receiver in Unreal (custom subset or SimBlocks per G1): Entity Control (ownship + CGF), View Control (payload cam on gimbal), IG Control (freeze). | G | 2 | G0, G1 |
 | G4 | Payload camera: FOV/zoom, gimbal mount on the ownship entity, streaming via G2. | G | 1 | G2, G3 |
 | T2 | Bake the full 30×30 km tileset; share one tile server between the IG and CesiumJS. | T | 1 | T1 |
