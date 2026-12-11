@@ -13,9 +13,9 @@ Aeronautics Orbiter-class hybrid VTOL (quadplane: VTOL lift motors + forward pus
 **In**
 - Lesson editor (create/edit/save lessons, JSON import/export)
 - 1–3 classes per instructor (data model supports N; demo and hardening cover 1)
-- 1–3 GCS seats per class, all seats in a class share one world
+- 1–3 GCS per class, all GCS in a class share one world
 - Weather (per class): wind/gusts, cloud ceiling, visibility/fog, rain, time of day
-- Malfunctions (per seat): pusher engine failure, single VTOL motor failure, GPS loss, datalink loss, low battery, camera failure — scheduled (T+mm:ss) or manual-only; instructor can inject/clear any malfunction live
+- Malfunctions (per GCS): pusher engine failure, single VTOL motor failure, GPS loss, datalink loss, low battery, camera failure — scheduled (T+mm:ss) or manual-only; instructor can inject/clear any malfunction live
 - Instructor live controls: pause/freeze, reposition, change weather, inject/clear malfunction
 - Scripted CGF: entities following paths with simple triggers (e.g. start moving when UAV within X km)
 - EO/IR payload video shown inside QGroundControl, gimbal steered by gamepad through QGC
@@ -28,40 +28,42 @@ Logins/users, trainee roster, scoring/grading, reactive CGF AI, 3D (IG) debrief 
 
 | Concern | Choice |
 |---|---|
-| Autopilot + physics | ArduPilot SITL (ArduPlane, `--model quadplane`), pinned prebuilt Windows binaries in repo; native Linux build possible via `UAVTRAINER_SITL_EXE` (see `sitl/README.md`) |
+| Autopilot + physics | ArduPilot SITL (ArduPlane, `--model quadplane`), built natively for Linux and run in the Docker stack (`UAVTRAINER_SITL_EXE`, ADR 0006); pinned Windows binaries stay as an optional dev path (see `sitl/README.md`) |
 | Trainee GCS | QGroundControl (MAVLink), UDP H.264 video on port 5600 |
 | Image generator (IG) | Unreal Engine 5.8 + Cesium for Unreal 2.32, payload camera only |
-| Host | C# / .NET 10, single ASP.NET Core process |
+| Host | C# / .NET 10, single ASP.NET Core process, run in Docker Compose on the instructor PC |
 | Instructor app | React + CesiumJS (served by host), REST + SignalR |
 | Host ↔ IG | Custom minimal CIGI 3.3 subset (see ADR 0002) |
 | Entity interop | DIS v7 via OpenDisNet behind a thin interface |
 | Storage | SQLite (lessons, sessions, recordings), lessons exportable as JSON |
 | Terrain | Marana, AZ — NAIP 2023 0.3 m imagery + USGS 3DEP 1 m DEM, served locally |
 
-Runs fully offline on Windows (air-gapped).
+Runs fully offline (air-gapped). The Docker image is built once on a connected machine and delivered with `docker save`/`docker load`.
 
 ## Topology
 
 ```
-Instructor PC                                   GCS PC (one per extra seat)
-┌───────────────────────────────────────┐       ┌──────────────────────────┐
-│ Host (ASP.NET Core)                   │       │ Unreal IG (payload cam)  │
-│  ├ MAVLink router (per seat)          │◄─────►│ QGroundControl           │
-│  ├ Malfunction/weather injection      │ CIGI  └──────────────────────────┘
-│  ├ CGF runner ──► DIS publisher       │ MAVLink
-│  ├ CIGI sender (per seat IG)          │ H.264 (IG → QGC, same PC)
-│  ├ Recorder (SQLite)                  │
-│  └ Web API + SignalR + React app      │
-│ SITL × N (all seats, -I0..-In)        │
-│ Seat 1: Unreal IG + QGroundControl    │
-│ Browser: instructor app (CesiumJS)    │
-└───────────────────────────────────────┘
+PC A: Instructor PC (Docker Desktop, no GPU needed)   PC B: GCS PC (GPU)
+┌───────────────────────────────────────────┐       ┌──────────────────────────┐
+│ Docker Compose                            │       │ Unreal IG (payload cam)  │
+│  Host (ASP.NET Core)                      │◄─────►│ QGroundControl           │
+│   ├ MAVLink router (per GCS)              │ CIGI  └──────────────────────────┘
+│   ├ Malfunction/weather injection         │ MAVLink
+│   ├ CGF runner ──► DIS publisher          │ H.264 (IG → QGC, same PC)
+│   ├ CIGI sender (per GCS IG)              │ IG reads /tiles from the host
+│   ├ Recorder (SQLite)                     │
+│   └ Web API + SignalR + React app + /tiles│
+│  SITL × N (Linux build, one per GCS)      │
+│ Browser (Chrome): instructor app (Cesium) │
+└───────────────────────────────────────────┘
 ```
 
-- All SITL instances run on the instructor PC; GCS PCs run only the IG and QGC (ADR 0004).
-- QGC never talks to SITL directly: the host routes MAVLink per seat, which gives datalink-loss injection, recording, instructor telemetry and `SIM_*` parameter injection in one place.
+- All SITL instances run in the Docker stack on the instructor PC; the GCS PC runs only the IG and QGC (ADRs 0004, 0006).
+- PC A is Windows with Docker Desktop. The compose file publishes the needed UDP/TCP ports; the host sends MAVLink and CIGI to PC B's address (config), and QGC listens on UDP 14550. Linux with `network_mode: host` is an alternative.
+- The IG on PC B reads terrain and imagery from the host's `/tiles` over the LAN (fallback: a local tile copy on PC B).
+- QGC never talks to SITL directly: the host routes MAVLink per GCS, which gives datalink-loss injection, recording, instructor telemetry and `SIM_*` parameter injection in one place.
 - Gimbal: QGC joystick → `DO_GIMBAL_MANAGER_PITCHYAW` → host → SITL simulated MAVLink v2 gimbal (AVT CM62: `MNT1_TYPE` 6, `--serial5=sim:avt_cm62_gimbal:`) → `GIMBAL_DEVICE_ATTITUDE_STATUS` → host → IG view.
-- IG renders the payload view, encodes H.264 (NVENC/FFmpeg), streams RTP/UDP to the seat's QGC video widget.
+- IG renders the payload view, encodes H.264 (NVENC/FFmpeg), streams RTP/UDP to the GCS's QGC video widget.
 - Weather/IR rendering uses only built-in Unreal features (Sky Atmosphere, Volumetric Clouds, Height Fog, Niagara rain); IR = post-process white-hot/black-hot palette with stencil-tagged hot objects.
 
 ## Malfunction mapping
@@ -72,30 +74,33 @@ Instructor PC                                   GCS PC (one per extra seat)
 | Single VTOL motor failure | `SIM_ENGINE_FAIL` bit 4–7 (outputs 5–8) + `SIM_ENGINE_MUL` 0 |
 | GPS loss | `SIM_GPS1_ENABLE=0` |
 | Low battery | `SIM_BATT_VOLTAGE` / `SIM_BATT_CAP_AH` |
-| Datalink loss | host drops MAVLink packets for the seat; GCS failsafe → RTL ending in VTOL landing (fixed in seat params) |
-| Camera failure | CIGI command to the seat's IG (blank/frozen video) |
-| Wind | `SIM_WIND_SPD`, `SIM_WIND_DIR`, `SIM_WIND_TURB` (class-wide, applied to every seat's SITL) |
+| Datalink loss | host drops MAVLink packets for the GCS; GCS failsafe → RTL ending in VTOL landing (fixed in the GCS SITL params) |
+| Camera failure | CIGI command to the GCS's IG (blank/frozen video) |
+| Wind | `SIM_WIND_SPD`, `SIM_WIND_DIR`, `SIM_WIND_TURB` (class-wide, applied to every GCS's SITL) |
 
 ## Lesson model
 
-- **Lesson** = name, home (runway or VTOL pad), time of day, weather, CGF entities (model + path + start trigger), malfunctions (scheduled or manual-only, per seat), optional preloaded mission waypoints.
-- **Class** = a running instance of one lesson with 1–3 seats; owns weather and CGF.
-- **Seat** = 1 SITL + 1 IG + 1 QGC; owns its UAV and its malfunctions.
+- **Lesson** = name, home (runway or VTOL pad), time of day, weather, CGF entities (model + path + start trigger), malfunctions (scheduled or manual-only, per GCS), optional preloaded mission waypoints.
+- **Class** = a running instance of one lesson with 1–3 GCS; owns weather and CGF.
+- **GCS** = 1 SITL + 1 IG + 1 QGC; owns its UAV and its malfunctions.
 - Recording = time-stamped state/event log per class session.
 
 ## Hardware
 
-Per PC: RTX 4060 Ti 16 GB (minimum), 32 GB RAM, NVMe SSD. One Unreal instance per PC.
+- GCS PC (PC B): RTX 4060 Ti 16 GB (minimum), 32 GB RAM, NVMe SSD. One Unreal instance per PC.
+- Instructor PC (PC A): Windows with Docker Desktop and Chrome; no GPU requirement. Enough RAM/disk for the tiles and SITL.
+
+**Current dev machines (not the demo hardware):** PC A is this development PC (Windows, Docker Desktop, Intel Iris Plus, 16 GB). PC B (`Roi_Dev`, Windows 11, reachable over SSH on the LAN) is a **dev stand-in**: AMD Radeon integrated graphics (Ryzen 9 6900HX), 28 GB RAM, Docker installed, no NVIDIA GPU or FFmpeg. It does not meet the GCS PC minimum, so the Unreal IG (UE 5.8, NVENC H.264) cannot be validated on it. Use it to test the two-PC network path, the host, SITL and QGC. The IG and video-latency spikes stay open until a PC with an RTX 4060 Ti 16 GB is available.
 
 ## Demo configuration
 
-One class, 2 seats, 2 PCs (instructor PC hosts seat 1, GCS PC hosts seat 2).
+One class, 1 GCS, 2 PCs: PC A runs the host + SITL in Docker with the instructor app in Chrome; PC B is the GCS (IG + QGC).
 
 ## Acceptance script
 
 1. Instructor builds lesson "Find the truck": wind 8 m/s, a truck driving a road, scheduled GPS loss at T+6:00.
-2. Instructor starts it as one class with 2 seats.
-3. Each trainee: VTOL takeoff → transition to forward flight → fly to search area.
+2. Instructor starts it as one class with one GCS.
+3. The trainee: VTOL takeoff → transition to forward flight → fly to search area.
 4. Trainee finds the truck on EO video in QGC.
 5. Instructor adds fog live; trainee switches to IR.
 6. GPS loss fires on schedule.
@@ -105,7 +110,7 @@ One class, 2 seats, 2 PCs (instructor PC hosts seat 1, GCS PC hosts seat 2).
 
 ## Platforms
 
-Demo target is Windows. The host, instructor app and tile pipeline are cross-platform (.NET 10, web, bash + docker) and can run on Linux or in containers, along with SITL built natively for Linux. The Unreal IG and QGroundControl need a GPU and a display, so they stay on the GCS PCs. Linux/Docker is untested.
+Demo target: PC A is Windows with Docker Desktop (host + Linux SITL in containers, instructor in Chrome); PC B is Windows with the IG and QGC. The host, instructor app and tile pipeline are cross-platform (.NET 10, web, bash + docker). The Unreal IG and QGroundControl need a GPU and a display, so they stay on the GCS PC. The Docker stack and the Linux SITL build are untested.
 
 ## Repo layout
 
@@ -114,7 +119,7 @@ host/         .NET 10 host
 ig/           Unreal project
 instructor/   React + CesiumJS
 terrain/      offline pipeline: GDAL → quantized-mesh terrain + imagery tiles
-sitl/         pinned Windows SITL binaries + seat params (Git LFS); Linux build optional
+sitl/         GCS SITL params, pinned Windows binaries (optional dev path, Git LFS), Linux build for Docker
 docs/         spec, ADRs
 GLOSSARY.md
 ```

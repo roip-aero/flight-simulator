@@ -28,7 +28,7 @@ Workstreams map to people:
 
 | ID | Task | Who | Est | needs |
 |---|---|---|---|---|
-| S3 | Seat launcher: host starts/stops SITL with `-I n`, home position, seat params, `SYSID_THISMAV` per seat. | S | 1 | S0 |
+| S3 | GCS launcher (seat in code): host starts/stops SITL with `-I n`, home position, seat params, `SYSID_THISMAV` per seat. | S | 1 | S0 |
 | S4 | MAVLink router per seat: SITL ↔ host ↔ QGC (UDP). Parses position, attitude, gimbal and mode. Includes a drop-packets switch for datalink loss. | S | 2 | S3 |
 | S5 | Fixed GCS-failsafe seat params: datalink loss → RTL → VTOL land at home. **Done in `sitl/params/seat.parm`.** | S | 0.5 | S0 |
 | S5b | SITL terrain: generate SITL terrain data from the same 3DEP DEM so AGL and collisions match the IG. | S | 1 | T2 |
@@ -43,7 +43,7 @@ Workstreams map to people:
 
 | ID | Task | Who | Est | needs |
 |---|---|---|---|---|
-| S6 | Class runtime: start a lesson as a Class with N seats, a scheduler for timed malfunctions, live inject/clear, pause/freeze, reposition. | S | 2 | S4, U1 |
+| S6 | Class runtime: start a lesson as a Class with N GCS, a scheduler for timed malfunctions, live inject/clear, pause/freeze, reposition. | S | 2 | S4, U1 |
 | S7 | CIGI sender in the host: per seat, ownship + gimbal + CGF entities + weather/time of day → that seat's IG. | S | 1 | S4, G3 |
 | S8 | Malfunction + weather mapping: `SIM_*` PARAM_SET per seat, wind applied class-wide, camera failure via CIGI, datalink via router. | S | 1 | S2, S6 |
 | G5 | Weather in the IG: clouds/ceiling, fog/visibility, rain (Niagara), time of day, all driven by CIGI. | G | 1.5 | G3 |
@@ -51,7 +51,7 @@ Workstreams map to people:
 | G7 | Camera-failure effect (frozen/blank) via a CIGI user packet. | G | 0.5 | G4 |
 | T4 | CGF runner: path following on the terrain, start triggers (time, UAV within X km), publishes to the host (→ CIGI) and DIS. | T | 2 | T3, S6 |
 | T5 | 3D models for the truck, cars and a person (free or own assets), stencil-tagged as hot. | T | 0.5 | G6 |
-| U3 | Live class view: SignalR telemetry, UAVs + CGF + tracks on CesiumJS, malfunction/weather/freeze controls per seat/class. | U | 2 | U2, S6 |
+| U3 | Live class view: SignalR telemetry, UAVs + CGF + tracks on CesiumJS, malfunction/weather/freeze controls per GCS/class. | U | 2 | U2, S6 |
 | S9 | Recorder: time-stamped state + event log per class session in SQLite. | S | 1 | S6 |
 | U4 | Debrief: replay of the track and entities on CesiumJS with an event timeline and scrubbing. | U | 1.5 | S9, U3 |
 
@@ -59,7 +59,9 @@ Workstreams map to people:
 
 | ID | Task | Who | Est | needs |
 |---|---|---|---|---|
-| X1 | Two-PC setup: the instructor PC (host, all SITLs, seat 1 IG + QGC) and the GCS PC (seat 2 IG + QGC). Firewall rules, IPs in config, a one-click start script per PC. | S+G | 1 | all |
+| X1 | Two-PC setup: PC A (Docker stack with host + SITL, instructor in Chrome) and PC B (GCS: IG + QGC). Published ports, firewall rules, PC B's IP in config, a one-click start script per PC. | S+G | 1 | X5 |
+| X5 | Dockerize the host + Linux ArduPlane SITL (built from `sitl/bin/git.txt`, `UAVTRAINER_SITL_EXE`), compose file, offline `docker save`/`load` delivery, tiles and SITL terrain as volumes. See ADR 0006. | S | 1.5 | S3 |
+| X6 | Rename "seat" to "GCS" in code (`SeatRouter`, `SeatLauncher`, `SeatTelemetry`, the Seat entity, API, `seat.parm`, `run-seat.ps1`). Do once the router edits are committed. | S | 0.5 | S4, U1 |
 | X2 | Build the "Find the truck" lesson and tune timings (truck route, GPS loss at T+6:00). | U+T | 0.5 | U2, T4 |
 | X3 | Run the acceptance script end to end at least 3 times; fix whatever breaks. | all | 1.5 | X1, X2 |
 | X4 | Offline check: unplug the network and run X3 again. Add NAIP/USGS credits to the about screen. | all | 0.5 | X3 |
