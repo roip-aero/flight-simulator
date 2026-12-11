@@ -15,6 +15,12 @@ host/UavTrainer.Host/wwwroot/
 .venv/
 __pycache__/
 
+# Host database (lessons, classes)
+host/UavTrainer.Host/data/
+
+# Visual Studio
+.vs/
+
 # SITL runtime output (eeprom, logs)
 sitl/run/
 

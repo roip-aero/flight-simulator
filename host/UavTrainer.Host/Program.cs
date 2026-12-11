@@ -1,8 +1,10 @@
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.FileProviders;
+using UavTrainer.Lessons;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddSignalR();
+builder.Services.AddLessons(builder.Configuration);
 
 var app = builder.Build();
 
@@ -37,6 +39,7 @@ app.UseStaticFiles();
 
 app.MapGet("/api/health", () => new { status = "ok", terrain = hasTerrain, imagery });
 app.MapHub<ClassHub>("/hubs/class");
+app.MapLessonApi();
 app.MapFallbackToFile("index.html");
 
 app.Logger.LogInformation("Tiles root {Root} (terrain: {Terrain}, imagery: {Imagery})",

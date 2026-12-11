@@ -7,5 +7,7 @@
     <Project Path="host/UavTrainer.Sitl.Tests/UavTrainer.Sitl.Tests.csproj" />
     <Project Path="host/UavTrainer.Mavlink/UavTrainer.Mavlink.csproj" />
     <Project Path="host/UavTrainer.Mavlink.Tests/UavTrainer.Mavlink.Tests.csproj" />
+    <Project Path="host/UavTrainer.Lessons/UavTrainer.Lessons.csproj" />
+    <Project Path="host/UavTrainer.Lessons.Tests/UavTrainer.Lessons.Tests.csproj" />
   </Folder>
 </Solution>
