@@ -28,7 +28,7 @@ Logins/users, trainee roster, scoring/grading, reactive CGF AI, 3D (IG) debrief 
 
 | Concern | Choice |
 |---|---|
-| Autopilot + physics | ArduPilot SITL (ArduPlane, `--model quadplane`), prebuilt Windows binaries, pinned in repo |
+| Autopilot + physics | ArduPilot SITL (ArduPlane, `--model quadplane`), pinned prebuilt Windows binaries in repo; native Linux build possible via `UAVTRAINER_SITL_EXE` (see `sitl/README.md`) |
 | Trainee GCS | QGroundControl (MAVLink), UDP H.264 video on port 5600 |
 | Image generator (IG) | Unreal Engine 5.8 + Cesium for Unreal 2.32, payload camera only |
 | Host | C# / .NET 10, single ASP.NET Core process |
@@ -103,6 +103,10 @@ One class, 2 seats, 2 PCs (instructor PC hosts seat 1, GCS PC hosts seat 2).
 8. UAV completes VTOL landing at home.
 9. Debrief: track replay with event timeline.
 
+## Platforms
+
+Demo target is Windows. The host, instructor app and tile pipeline are cross-platform (.NET 10, web, bash + docker) and can run on Linux or in containers, along with SITL built natively for Linux. The Unreal IG and QGroundControl need a GPU and a display, so they stay on the GCS PCs. Linux/Docker is untested.
+
 ## Repo layout
 
 ```
@@ -110,7 +114,7 @@ host/         .NET 10 host
 ig/           Unreal project
 instructor/   React + CesiumJS
 terrain/      offline pipeline: GDAL → quantized-mesh terrain + imagery tiles
-sitl/         pinned SITL binaries + seat params (Git LFS)
+sitl/         pinned Windows SITL binaries + seat params (Git LFS); Linux build optional
 docs/         spec, ADRs
 GLOSSARY.md
 ```
