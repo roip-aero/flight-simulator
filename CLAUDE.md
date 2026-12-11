@@ -8,3 +8,22 @@ Rules:
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+
+## Team setup: project skills
+
+Project skills live in `.claude/skills/` and are committed, so Claude Code loads them for everyone who clones this repo. Prefer them over ad-hoc approaches:
+
+- `excalidraw-diagram` for any architecture or flow diagram. Save the `.excalidraw` file and its rendered PNG under `docs/`.
+- `apple-design` when building or reviewing instructor-app UI.
+- `graphify` for codebase questions (see the graphify section above).
+- Engineering and workflow skills (`tdd`, `diagnosing-bugs`, `to-spec`, `triage`, `code-review`, and others) for their matching tasks.
+
+One-time install per machine (the skills are files, but two of them call tools that must be installed):
+
+```powershell
+pip install graphifyy   # then put Python's Scripts folder on PATH so `graphify` resolves; .claude/settings.json hooks call it
+pip install uv          # renderer for excalidraw-diagram
+cd .claude/skills/excalidraw-diagram/references; uv sync; uv run playwright install chromium
+```
+
+The diagram renderer fetches Excalidraw from esm.sh, so it needs internet access when rendering.
