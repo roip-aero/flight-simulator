@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\UavTrainer.Lessons\UavTrainer.Lessons.csproj" />
+    <ProjectReference Include="..\UavTrainer.Runtime\UavTrainer.Runtime.csproj" />
   </ItemGroup>
 
 </Project>

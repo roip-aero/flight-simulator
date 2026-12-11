@@ -31,6 +31,23 @@ public static class MavlinkWriter
     public static byte[] SetMessageInterval(byte seq, byte targetSys, byte targetComp, uint messageId, double hz) =>
         CommandLong(seq, targetSys, targetComp, CmdSetMessageInterval, messageId, (float)(1_000_000.0 / hz));
 
+
+    public const uint ParamSetId = 23, ParamValueId = 22;
+    const byte ParamSetCrcExtra = 168;
+
+    /// <summary>PARAM_SET for a float parameter (ArduPilot takes every param as a float on the wire, type REAL32).</summary>
+    public static byte[] ParamSet(byte seq, byte targetSys, byte targetComp, string name, float value)
+    {
+        if (name.Length is 0 or > 16) throw new ArgumentException("Parameter name must be 1..16 characters.", nameof(name));
+        var payload = new byte[23];
+        BinaryPrimitives.WriteSingleLittleEndian(payload, value);
+        payload[4] = targetSys;
+        payload[5] = targetComp;
+        System.Text.Encoding.ASCII.GetBytes(name, payload.AsSpan(6, 16));
+        payload[22] = 9; // MAV_PARAM_TYPE_REAL32
+        return Frame(seq, ParamSetId, ParamSetCrcExtra, payload);
+    }
+
     static byte[] Frame(byte seq, uint msgId, byte crcExtra, byte[] fullPayload)
     {
         // v2 truncates trailing zero bytes (keeping at least one).

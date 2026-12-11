@@ -185,7 +185,7 @@ public sealed class ApiTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Class_lifecycle_creates_seats_snapshots_the_lesson_and_ends()
+    public async Task Class_creation_assigns_seats_and_keeps_the_lesson()
     {
         var lesson = (await (await _http.PostAsJsonAsync("/api/lessons", Samples.FindTheTruck(), J)).Content.ReadFromJsonAsync<Lesson>(J))!;
 
@@ -201,9 +201,6 @@ public sealed class ApiTests : IAsyncLifetime
         Assert.Equal([1, 2], cls.Seats.Select(s => s.SysId));
         Assert.Equal(ClassState.Created, cls.State);
 
-        var ended = (await (await _http.PostAsync($"/api/classes/{cls.Id}/end", null)).Content.ReadFromJsonAsync<TrainingClass>(J))!;
-        Assert.Equal(ClassState.Ended, ended.State);
-        Assert.NotNull(ended.EndedUtc);
         Assert.Single((await _http.GetFromJsonAsync<List<TrainingClass>>("/api/classes", J))!);
     }
 }

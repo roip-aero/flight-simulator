@@ -75,15 +75,6 @@ public static class LessonEndpoints
             return Results.Created($"/api/classes/{cls.Id}", cls);
         });
 
-        classes.MapPost("{id:guid}/end", (Guid id, LessonStore s) =>
-        {
-            if (s.GetClass(id) is not { } c) return Results.NotFound();
-            if (c.State == ClassState.Ended) return Results.Ok(c);
-            var ended = c with { State = ClassState.Ended, EndedUtc = DateTime.UtcNow };
-            s.SaveClass(ended);
-            return Results.Ok(ended);
-        });
-
         return app;
     }
 

@@ -35,6 +35,7 @@ On Linux or in Docker, build ArduPlane SITL natively from the commit in `bin/git
 ## Gotchas found in the day 1 spikes
 
 - **SITL exits when the SERIAL0 TCP client disconnects.** The host must hold that connection for the life of the seat.
+- **Pausing SITL: suspend the process.** `SIM_SPEEDUP=0` is accepted but frames and physics keep going. Suspending the process (`NtSuspendProcess`, or `kill -STOP` on Linux) stops everything and it resumes cleanly (verified: 0 frames while suspended, normal rate after). While frozen no GCS heartbeat reaches SITL, so the runtime sets `FS_GCS_ENABL` 0 before freezing and restores it a couple of seconds after resuming. Not yet checked in flight: whether SITL's clock jumps after resume.
 - **SERIAL0 starts with a text banner** (`Init ArduPlane V…`, free RAM, etc.) before any MAVLink frame. The router must skip bytes until a frame header (0xFE v1 / 0xFD v2).
 - **A PANIC leaves the process alive, holding its ports.** Kill `ArduPlane.elf` before relaunching (note: the process name includes `.elf`).
 - **`EXTENDED_SYS_STATE` (VTOL and landed state) isn't in any default stream.** Request it with `MAV_CMD_SET_MESSAGE_INTERVAL`.
