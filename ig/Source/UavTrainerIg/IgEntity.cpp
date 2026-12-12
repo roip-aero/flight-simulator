@@ -15,6 +15,9 @@ AIgEntity::AIgEntity()
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
 	Body->SetStaticMesh(Cube.Object);
+	// Marks it as hot for the infrared material: engines and people are warmer than the desert.
+	Body->SetRenderCustomDepth(true);
+	Body->SetCustomDepthStencilValue(1);
 }
 
 void AIgEntity::SetType(Cigi::EntityType Type)

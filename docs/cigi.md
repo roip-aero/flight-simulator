@@ -17,7 +17,7 @@ Every number is **little-endian**. Each packet starts with its id (byte 0) and s
 | 9 | Celestial Sphere Control | 16 | Lesson time of day plus class time (UTC), date as `MMDDYYYY` |
 | 10 | Atmosphere Control | 32 | Visibility (the fog setting), wind speed and the direction it blows from |
 | 12 | Weather Control | 56 | Twice: layer 1 = cloud (cumulus, coverage %, base), layer 4 = rain |
-| 201 | Payload state (ours) | 8 | Byte 2: bit 0 camera failed, bit 1 class paused |
+| 201 | Payload state (ours) | 8 | Byte 2: bit 0 camera failed, bit 1 class paused. Byte 3: sensor, 0 daylight, 1 IR white hot, 2 IR black hot |
 
 ## Conventions
 
@@ -30,4 +30,4 @@ Every number is **little-endian**. Each packet starts with its id (byte 0) and s
 
 ## Not sent
 
-IR mode and wind turbulence.
+Wind turbulence.

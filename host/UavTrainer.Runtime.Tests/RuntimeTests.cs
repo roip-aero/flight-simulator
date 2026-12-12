@@ -15,6 +15,7 @@ sealed class FakeGcs(ClassGcs gcs) : IGcsSession
     public ClassGcs Gcs => gcs;
     public GcsTelemetry Telemetry { get; set; } = new();
     public double PayloadHfovDeg { get; set; } = PayloadCamera.WideHfovDeg;
+    public PayloadSensor PayloadSensor { get; set; } = PayloadSensor.Daylight;
     public bool LinkDropped { get; set; }
     public bool Frozen { get; private set; }
     public bool Disposed { get; private set; }

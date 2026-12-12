@@ -7,6 +7,9 @@ public enum CigiEntityState : byte { Standby = 0, Active = 1, Remove = 2 }
 /// <summary>Weather layer ids this host uses (CIGI 3.3 reserves them by number).</summary>
 public enum CigiLayer : byte { CloudLayer1 = 1, Rain = 4 }
 
+/// <summary>What the payload view shows, in our payload state packet.</summary>
+public enum CigiSensor : byte { Daylight = 0, IrWhiteHot = 1, IrBlackHot = 2 }
+
 /// <summary>
 /// One host-to-IG datagram of our CIGI 3.3 subset (ADR 0002, docs/cigi.md): IG Control first, then any packets.
 /// Layouts follow the CIGI Class Library's Pack functions; everything is written little-endian, which the
@@ -123,11 +126,12 @@ public sealed class CigiMessage
         _bytes.Write(p);
     }
 
-    /// <summary>Our user-defined packet: payload camera failure and class pause.</summary>
-    public void PayloadState(bool cameraFailed, bool paused)
+    /// <summary>Our user-defined packet: payload camera failure, class pause and the sensor in use.</summary>
+    public void PayloadState(bool cameraFailed, bool paused, CigiSensor sensor = CigiSensor.Daylight)
     {
         var p = Packet(PayloadStateId, 8);
         p[2] = (byte)((cameraFailed ? 1 : 0) | (paused ? 2 : 0));
+        p[3] = (byte)sensor;
         _bytes.Write(p);
     }
 

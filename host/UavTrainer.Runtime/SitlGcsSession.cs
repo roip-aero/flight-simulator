@@ -65,6 +65,7 @@ sealed class SitlGcsSession(ClassGcs gcs, int instance, GcsProcess process, GcsR
     public ClassGcs Gcs => gcs;
     public GcsTelemetry Telemetry => router.Telemetry;
     public double PayloadHfovDeg => router.Camera.HfovDeg;
+    public PayloadSensor PayloadSensor => router.Camera.Sensor;
 
     public bool LinkDropped { get => router.LinkDropped; set => router.LinkDropped = value; }
 

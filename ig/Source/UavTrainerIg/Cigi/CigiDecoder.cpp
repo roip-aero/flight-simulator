@@ -162,6 +162,8 @@ namespace Cigi
 			case PayloadStateId:
 				Out.bCameraFailed = (P[2] & 1) != 0;
 				Out.bPaused = (P[2] & 2) != 0;
+				if (P[3] > static_cast<uint8_t>(Sensor::IrBlackHot)) return "unknown payload sensor";
+				Out.PayloadSensor = static_cast<Sensor>(P[3]);
 				break;
 			default: break;
 			}

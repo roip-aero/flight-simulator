@@ -49,6 +49,7 @@ static void DecodesTheHostsFrame(const Bytes& Frame)
 	CHECK(M.Cloud.ThicknessM == 500 && M.Cloud.VisibilityM == 20000);
 	CHECK(!M.Rain.bEnabled && M.Rain.ThicknessM == 3000);
 	CHECK(M.bCameraFailed && !M.bPaused);
+	CHECK(M.PayloadSensor == Cigi::Sensor::IrBlackHot);
 }
 
 static void RejectsEveryTruncation(const Bytes& Frame)
@@ -80,6 +81,8 @@ static void RejectsWhatIsNotOurs(const Bytes& Frame)
 		std::memcpy(NoWidth.data() + At + 20, NoWidth.data() + At + 16, 4); // right edge = left edge
 		CHECK(Decode(NoWidth, M) != nullptr);
 	}
+
+	CHECK(Decode(Changed(Frame.size() - 5, 3), M) != nullptr); // a sensor there is not (the file ends with payload state)
 
 	Bytes NotANumber = Frame;
 	const double Nan = std::numeric_limits<double>::quiet_NaN();

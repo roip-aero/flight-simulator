@@ -81,7 +81,7 @@ public class CigiMessageTests
     [Fact]
     public void Payload_state_is_a_user_defined_packet()
     {
-        Assert.Equal([201, 8, 3, 0, 0, 0, 0, 0], Body(m => m.PayloadState(cameraFailed: true, paused: true)));
+        Assert.Equal([201, 8, 3, 2, 0, 0, 0, 0], Body(m => m.PayloadState(cameraFailed: true, paused: true, CigiSensor.IrBlackHot)));
     }
 
     /// <summary>
@@ -101,7 +101,7 @@ public class CigiMessageTests
         m.Atmosphere(2000, 8, 270);
         m.Layer(CigiLayer.CloudLayer1, true, 7, 40, 3000, 500, 20000);
         m.Layer(CigiLayer.Rain, false, 0, 100, 0, 3000, 20000);
-        m.PayloadState(cameraFailed: true, paused: false);
+        m.PayloadState(cameraFailed: true, paused: false, CigiSensor.IrBlackHot);
 
         var actual = m.ToArray();
         File.WriteAllBytes(Path.Combine(AppContext.BaseDirectory, "class-frame.actual.bin"), actual);

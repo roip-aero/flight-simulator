@@ -14,6 +14,12 @@ Renders the **Payload** view of one GCS: Marana from the host's tiles, with the 
 
 Right-click `UavTrainerIg.uproject` → *Generate Visual Studio project files*, build `Development Editor`, open the project and press Play. The level is empty on purpose: `AIgGameMode` builds the scene in C++.
 
+IR needs a material that is not in git yet. Make it once, then commit `Content/Ig/M_Infrared.uasset`:
+
+```powershell
+& "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\ig\UavTrainerIg.uproject" -run=pythonscript -script="$PWD\ig\Scripts\make_infrared_material.py"
+```
+
 Settings are in `Config/DefaultGame.ini`. `-TilesUrl=http://<PC A>:5080/tiles` and `-CigiPort=8004` override them on the command line; `demo/start-gcs-pc.ps1` passes the first one.
 
 On the host, set `Gcs:Ig:1` (or `IG_IP` for Docker) to this PC's address, and start a class.
@@ -24,8 +30,9 @@ On the host, set `Gcs:Ig:1` (or `IG_IP` for Docker) to this PC's address, and st
 |---|---|
 | `Source/UavTrainerIg/Cigi/CigiDecoder.*` | Datagram → `Cigi::Message`. No Unreal types |
 | `Source/UavTrainerIg/Cigi/CigiReceiver.*` | UDP socket; keeps the newest message |
-| `Source/UavTrainerIg/IgGameMode.*` | Builds the scene, moves entities, camera (with zoom) and sun |
+| `Source/UavTrainerIg/IgGameMode.*` | Builds the scene, moves entities, camera (with zoom and IR) and sun |
 | `Source/UavTrainerIg/IgEntity.*` | A UAV, vehicle or person: a box until T5 brings models |
+| `Scripts/make_infrared_material.py` | Makes the IR post-process material |
 | `tests/` | Decoder tests |
 
 ## Decoder tests
@@ -52,6 +59,7 @@ g++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined ig/tests/CigiD
 4. Heading, pitch and bank go the right way; so does the gimbal from QGC.
 5. QGC shows a zoom control, and zooming (also from the gamepad) narrows the view.
 6. The truck stands on the road.
-7. Ending the class removes the entities, and starting another works without restarting the IG.
-8. Positions arrive 20 times a second and are not smoothed. If the video judders, interpolate between the last two messages.
-9. It also works as a packaged build, not just in the editor.
+7. QGC's stream picker switches between EO and IR. In IR the truck is bright (dark in black hot), but not through a hill.
+8. Ending the class removes the entities, and starting another works without restarting the IG.
+9. Positions arrive 20 times a second and are not smoothed. If the video judders, interpolate between the last two messages.
+10. It also works as a packaged build, not just in the editor.

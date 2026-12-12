@@ -57,6 +57,21 @@ public class CigiFeedTests
         }
     }
 
+    [Theory]
+    [InlineData(PayloadSensor.Daylight, CigiSensor.Daylight)]
+    [InlineData(PayloadSensor.IrWhiteHot, CigiSensor.IrWhiteHot)]
+    [InlineData(PayloadSensor.IrBlackHot, CigiSensor.IrBlackHot)]
+    public async Task The_trainees_sensor_reaches_only_their_ig(PayloadSensor picked, CigiSensor sent)
+    {
+        var (e, rt, link, feed) = await Running(1, 2);
+        using var _ = e; await using var __ = rt; await using var ___ = feed;
+        e.Factory.Started.Single(g => g.Gcs.Number == 2).PayloadSensor = picked;
+        feed.Send();
+
+        byte Sensor(int gcs) => Packets(link.Sent.Single(s => s.Gcs == gcs).Datagram).Single(p => p[0] == CigiMessage.PayloadStateId)[3];
+        Assert.Equal((0, (byte)sent), (Sensor(1), Sensor(2)));
+    }
+
     [Fact]
     public async Task Each_ig_gets_its_own_trainees_zoom()
     {

@@ -9,8 +9,12 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "IgEntity.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogIg, Log, All);
 
 AIgGameMode::AIgGameMode()
 {
@@ -59,6 +63,11 @@ void AIgGameMode::BuildScene()
 	// Until the host sends a view: 300 m above the runway, looking north and down.
 	PayloadCamera = World->SpawnActor<ACameraActor>(FVector(0, 0, 30000), FRotator(-30, -90, 0));
 	PayloadCamera->GetCameraComponent()->bConstrainAspectRatio = false;
+
+	// Made by Scripts/make_infrared_material.py
+	UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Ig/M_Infrared.M_Infrared"));
+	if (Material) Infrared = UMaterialInstanceDynamic::Create(Material, this);
+	else UE_LOG(LogIg, Error, TEXT("No infrared material, so IR will look like daylight. Run Scripts/make_infrared_material.py (README)."));
 }
 
 void AIgGameMode::Tick(float DeltaSeconds)
@@ -76,6 +85,7 @@ void AIgGameMode::Apply(const Cigi::Message& Message)
 {
 	UpdateEntities(Message);
 	UpdateCamera(Message);
+	UpdateSensor(Message.PayloadSensor);
 	if (Message.Time) UpdateSun(*Message.Time);
 	// Pause needs nothing: the host keeps sending the same positions, and nothing here moves by itself.
 	// Clouds, fog and rain are G5; camera failure is G7.
@@ -126,6 +136,19 @@ void AIgGameMode::UpdateCamera(const Cigi::Message& Message)
 	const FTransform OnBody(FRotator(View.PitchDeg, View.YawDeg, View.RollDeg),
 	                        FVector(View.ForwardM, View.RightM, -View.DownM) * 100);
 	PayloadCamera->SetActorTransform(OnBody * (*Carrier)->GetActorTransform());
+}
+
+void AIgGameMode::UpdateSensor(Cigi::Sensor Sensor)
+{
+	if (Sensor == ShownSensor) return;
+	ShownSensor = Sensor;
+	if (!Infrared) return;
+
+	FPostProcessSettings& Picture = PayloadCamera->GetCameraComponent()->PostProcessSettings;
+	Picture.WeightedBlendables.Array.Reset();
+	if (Sensor == Cigi::Sensor::Daylight) return;
+	Infrared->SetScalarParameterValue(TEXT("BlackHot"), Sensor == Cigi::Sensor::IrBlackHot ? 1.f : 0.f);
+	Picture.AddBlendable(Infrared, 1);
 }
 
 void AIgGameMode::UpdateSun(const Cigi::Celestial& Time)

@@ -12,6 +12,9 @@ public interface IGcsSession : IAsyncDisposable
     /// <summary>The payload camera's horizontal field of view, set by the trainee's zoom.</summary>
     double PayloadHfovDeg { get; }
 
+    /// <summary>Daylight or IR, picked by the trainee.</summary>
+    PayloadSensor PayloadSensor { get; }
+
     /// <summary>Datalink loss: drops all MAVLink between SITL and the trainee's QGC.</summary>
     bool LinkDropped { get; set; }
 
@@ -50,7 +53,7 @@ public sealed record ActiveMalfunction(
 public sealed record RuntimeEvent(DateTime Utc, double ElapsedSeconds, string Kind, int? GcsNumber, string Detail);
 
 public sealed record GcsLive(int GcsNumber, GcsTelemetry Telemetry, bool LinkDropped,
-    double PayloadHfovDeg = PayloadCamera.WideHfovDeg);
+    double PayloadHfovDeg = PayloadCamera.WideHfovDeg, PayloadSensor PayloadSensor = PayloadSensor.Daylight);
 
 public sealed record ClassLive(
     Guid ClassId,

@@ -51,6 +51,8 @@ namespace Cigi
 		float CoveragePct = 0, BaseM = 0, ThicknessM = 0, VisibilityM = 0;
 	};
 
+	enum class Sensor : uint8_t { Daylight = 0, IrWhiteHot = 1, IrBlackHot = 2 };
+
 	/**
 	 * One datagram. The host repeats the whole class in every one, so a message replaces the one before it: an entity
 	 * that is not listed is gone. That way a lost "remove" message leaves nothing behind.
@@ -65,6 +67,7 @@ namespace Cigi
 		std::optional<Atmosphere> Air;
 		WeatherLayer Cloud, Rain;
 		bool bCameraFailed = false, bPaused = false;
+		Sensor PayloadSensor = Sensor::Daylight;
 	};
 
 	/**

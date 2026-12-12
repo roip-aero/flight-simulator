@@ -9,6 +9,7 @@ class ACameraActor;
 class ACesiumGeoreference;
 class ACesiumSunSky;
 class AIgEntity;
+class UMaterialInstanceDynamic;
 
 /**
  * The whole IG: builds the Marana scene from the host's tiles, then follows the host's CIGI messages.
@@ -29,6 +30,7 @@ private:
 	void Apply(const Cigi::Message& Message);
 	void UpdateEntities(const Cigi::Message& Message);
 	void UpdateCamera(const Cigi::Message& Message);
+	void UpdateSensor(Cigi::Sensor Sensor);
 	void UpdateSun(const Cigi::Celestial& Time);
 
 	UPROPERTY(Config)
@@ -53,8 +55,11 @@ private:
 	UPROPERTY()
 	TObjectPtr<ACameraActor> PayloadCamera;
 	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> Infrared;
+	UPROPERTY()
 	TMap<int32, TObjectPtr<AIgEntity>> Entities;
 
 	FCigiReceiver Receiver;
 	int32 OwnEntityId = 0;
+	Cigi::Sensor ShownSensor = Cigi::Sensor::Daylight;
 };

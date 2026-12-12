@@ -1,5 +1,6 @@
 using UavTrainer.Cigi;
 using UavTrainer.Lessons;
+using UavTrainer.Mavlink;
 
 namespace UavTrainer.Runtime;
 
@@ -80,7 +81,13 @@ public sealed class ClassCigiFeed(ClassRuntime runtime, ICigiLink link) : IAsync
             message.Layer(CigiLayer.Rain, w.Precipitation == Precipitation.Rain, 0, 100, 0, w.CloudBaseM, w.VisibilityM);
             message.PayloadState(
                 live.ActiveMalfunctions.Any(m => m.Kind == MalfunctionKind.CameraFailure && m.GcsNumber == gcs.GcsNumber),
-                live.State == ClassState.Paused);
+                live.State == ClassState.Paused,
+                gcs.PayloadSensor switch
+                {
+                    PayloadSensor.IrWhiteHot => CigiSensor.IrWhiteHot,
+                    PayloadSensor.IrBlackHot => CigiSensor.IrBlackHot,
+                    _ => CigiSensor.Daylight,
+                });
 
             link.Send(gcs.GcsNumber, message.ToArray());
         }

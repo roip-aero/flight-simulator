@@ -14,6 +14,11 @@
 		{
 			"Name": "CesiumForUnreal",
 			"Enabled": true
+		},
+		{
+			"Name": "PythonScriptPlugin",
+			"Enabled": true,
+			"TargetAllowList": [ "Editor" ]
 		}
 	],
 	"TargetPlatforms": [ "Windows" ]
