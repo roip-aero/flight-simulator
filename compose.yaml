@@ -12,6 +12,8 @@ services:
       Gcs__Qgc__1: "${QGC_IP:-127.0.0.1}:14550"
       Gcs__Qgc__2: "${QGC_IP:-127.0.0.1}:14551"
       Gcs__Qgc__3: "${QGC_IP:-127.0.0.1}:14552"
+      # Where GCS 1's IG listens for CIGI (the GCS PC). Unset: nothing is sent.
+      Gcs__Ig__1: "${IG_IP:+${IG_IP}:8004}"
     volumes:
       - ./terrain/out:/tiles:ro
       - data:/data # lessons, classes and recordings

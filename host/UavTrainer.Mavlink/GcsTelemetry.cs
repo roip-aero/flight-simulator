@@ -32,7 +32,7 @@ public sealed record GcsTelemetry
     // SYS_STATUS (null until a battery monitor reports)
     public double? BatteryVolts { get; init; }
 
-    // GIMBAL_DEVICE_ATTITUDE_STATUS (gimbal component), body-relative, degrees
+    // GIMBAL_DEVICE_ATTITUDE_STATUS (gimbal component), degrees: roll and pitch against the horizon, yaw against the UAV
     public double? GimbalRollDeg { get; init; }
     public double? GimbalPitchDeg { get; init; }
     public double? GimbalYawDeg { get; init; }

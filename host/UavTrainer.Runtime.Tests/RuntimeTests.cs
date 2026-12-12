@@ -286,7 +286,8 @@ public class SitlEffectTests
         var lesson = Env.Lesson(ms);
         if (weather is not null) lesson = lesson with { Weather = weather };
         var rt = new ClassRuntime(e.NewClass(lesson), e.Factory,
-            new CompositeMalfunctionEffects(new DatalinkMalfunctionEffects(), new SitlMalfunctionEffects()),
+            new CompositeMalfunctionEffects(new DatalinkMalfunctionEffects(), new SitlMalfunctionEffects(),
+                new CameraMalfunctionEffects(new FakeCigiLink())),
             e.Store, e.Clock(), new SitlWindEffects());
         await rt.StartAsync();
         return (e, rt);

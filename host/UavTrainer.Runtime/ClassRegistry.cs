@@ -1,17 +1,20 @@
 using System.Collections.Concurrent;
+using UavTrainer.Cigi;
 using UavTrainer.Dis;
 using UavTrainer.Lessons;
 
 namespace UavTrainer.Runtime;
 
 /// <summary>The live classes of this host.</summary>
-public sealed class ClassRegistry(LessonStore store, IGcsSessionFactory gcs, IMalfunctionEffects effects, IWeatherEffects? weather = null, RecordingStore? recordings = null, IDisPublisher? dis = null, ITerrainHeight? terrain = null) : IAsyncDisposable
+public sealed class ClassRegistry(LessonStore store, IGcsSessionFactory gcs, IMalfunctionEffects effects, IWeatherEffects? weather = null, RecordingStore? recordings = null, IDisPublisher? dis = null, ITerrainHeight? terrain = null, ICigiLink? cigi = null) : IAsyncDisposable
 {
     readonly ConcurrentDictionary<Guid, ClassRuntime> _live = new();
 
     readonly ConcurrentDictionary<Guid, ClassRecorder> _recorders = new();
 
     readonly ConcurrentDictionary<Guid, ClassDisFeed> _feeds = new();
+
+    readonly ConcurrentDictionary<Guid, ClassCigiFeed> _igFeeds = new();
 
     /// <summary>The classes running or paused right now.</summary>
     public IReadOnlyList<ClassRuntime> Live => _live.Values.Where(r => r.State is ClassState.Running or ClassState.Paused).ToList();
@@ -43,6 +46,11 @@ public sealed class ClassRegistry(LessonStore store, IGcsSessionFactory gcs, IMa
             var feed = _feeds[classId] = new ClassDisFeed(runtime, dis);
             feed.Start();
         }
+        if (cigi is not null)
+        {
+            var feed = _igFeeds[classId] = new ClassCigiFeed(runtime, cigi);
+            feed.Start();
+        }
         return runtime;
     }
 
@@ -52,6 +60,13 @@ public sealed class ClassRegistry(LessonStore store, IGcsSessionFactory gcs, IMa
         if (_live.TryRemove(classId, out var runtime))
         {
             if (_feeds.TryRemove(classId, out var feed)) await feed.DisposeAsync();
+            if (_igFeeds.TryRemove(classId, out var igFeed))
+            {
+                await igFeed.DisposeAsync();
+                // While the telemetry is still there.
+                try { igFeed.Send(removing: true); }
+                catch (System.Net.Sockets.SocketException ex) { System.Diagnostics.Trace.TraceWarning($"CIGI send failed: {ex.Message}"); }
+            }
             await runtime.EndAsync(ct);
             // After EndAsync, so the class-ended event is in the recording.
             if (_recorders.TryRemove(classId, out var recorder)) await recorder.DisposeAsync();

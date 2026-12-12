@@ -44,12 +44,12 @@ Workstreams map to people:
 | ID | Task | Who | Est | needs |
 |---|---|---|---|---|
 | S6 | Class runtime: start a lesson as a Class with N GCS, a scheduler for timed malfunctions, live inject/clear, pause/freeze, reposition. | S | 2 | S4, U1 |
-| S7 | CIGI sender in the host: per seat, ownship + gimbal + CGF entities + weather/time of day → that seat's IG. | S | 1 | S4, G3 |
+| S7 | CIGI sender in the host: per seat, ownship + gimbal + CGF entities + weather/time of day → that seat's IG. | S | 1 | S4, G3. **Host side done** ([cigi.md](cigi.md)): sent when `Gcs:Ig:{n}` is set; not yet read by any IG (G3). |
 | S8 | Malfunction + weather mapping: `SIM_*` PARAM_SET per seat, wind applied class-wide, camera failure via CIGI, datalink via router. | S | 1 | S2, S6 |
 | G5 | Weather in the IG: clouds/ceiling, fog/visibility, rain (Niagara), time of day, all driven by CIGI. | G | 1.5 | G3 |
 | G6 | IR mode: post-process white-hot/black-hot palette, hot-object stencil on vehicles and people, toggled by CIGI. | G | 1 | G4 |
 | G7 | Camera-failure effect (frozen/blank) via a CIGI user packet. | G | 0.5 | G4 |
-| T4 | CGF runner: path following on the terrain, start triggers (time, UAV within X km), publishes to the host (→ CIGI) and DIS. | T | 2 | T3, S6. **Done:** `GET /api/classes/{id}/live` lists entities; DIS is off unless `Dis:Enabled=true` (`Dis:Address`, `Dis:Port`). CIGI output is S7. |
+| T4 | CGF runner: path following on the terrain, start triggers (time, UAV within X km), publishes to the host (→ CIGI) and DIS. | T | 2 | T3, S6. **Done:** `GET /api/classes/{id}/live` lists entities; DIS is off unless `Dis:Enabled=true` (`Dis:Address`, `Dis:Port`). CIGI output came with S7. |
 | T5 | 3D models for the truck, cars and a person (free or own assets), stencil-tagged as hot. | T | 0.5 | G6 |
 | U3 | Live class view: SignalR telemetry, UAVs + CGF + tracks on CesiumJS, malfunction/weather/freeze controls per GCS/class. | U | 2 | U2, S6. **Done:** the app shows the live class (SignalR `/hubs/class`); IR, clouds and camera failure wait for the IG. |
 | S9 | Recorder: time-stamped state + event log per class session in SQLite. | S | 1 | S6. **Done:** `GET /api/classes/{id}/recording` returns events and 2 Hz tracks per GCS; recordings include CGF entities since T4. |

@@ -35,6 +35,8 @@ If QGC never connects, look in Windows Defender Firewall on PC B for a rule that
 
 Set `QGC_IP` to the GCS PC's address, then start. It must be numbers: a host name is ignored and the host falls back to its own loopback.
 
+Once the GCS PC runs an IG, set `IG_IP` to its address the same way (or add it to `.env`): the host then sends it [CIGI](cigi.md) on UDP 8004.
+
 ```powershell
 $env:QGC_IP = '192.168.1.20'
 ```

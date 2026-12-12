@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/host/">
     <Project Path="host/UavTrainer.Host/UavTrainer.Host.csproj" />
+    <Project Path="host/UavTrainer.Cigi/UavTrainer.Cigi.csproj" />
+    <Project Path="host/UavTrainer.Cigi.Tests/UavTrainer.Cigi.Tests.csproj" />
     <Project Path="host/UavTrainer.Dis/UavTrainer.Dis.csproj" />
     <Project Path="host/UavTrainer.Dis.Tests/UavTrainer.Dis.Tests.csproj" />
     <Project Path="host/UavTrainer.Sitl/UavTrainer.Sitl.csproj" />

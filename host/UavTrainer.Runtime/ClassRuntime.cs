@@ -39,6 +39,7 @@ public sealed class ClassRuntime : IAsyncDisposable
     }
 
     public Guid ClassId => _class.Id;
+    public Lesson Lesson => _class.Lesson;
     public ClassState State { get; private set; } = ClassState.Created;
     public ClassClock Clock { get; }
 

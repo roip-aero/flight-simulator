@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using UavTrainer.Cigi;
 using UavTrainer.Dis;
 using UavTrainer.Lessons;
 
@@ -17,6 +18,7 @@ public static class RuntimeEndpoints
     /// <summary>
     /// Config: <c>Sitl:Root</c> (default <c>../../sitl</c> from the host's content root), <c>Sitl:Executable</c>,
     /// and <c>Gcs:Qgc:{n}</c> = "ip:port" for GCS n's QGC (default 127.0.0.1, UDP 14550 + n - 1).
+    /// <c>Gcs:Ig:{n}</c> = "ip:port" is where GCS n's IG listens for CIGI; without it nothing is sent for that GCS.
     /// DIS output is off unless <c>Dis:Enabled</c> is true; <c>Dis:Address</c> (default broadcast), <c>Dis:Port</c> (3000)
     /// and <c>Dis:ExerciseId</c> (1) say where it goes. Ground heights come from <c>Tiles:Root</c>/terrain.
     /// </summary>
@@ -30,7 +32,10 @@ public static class RuntimeEndpoints
                 IPEndPoint.TryParse(config[$"Gcs:Qgc:{gcsNumber}"] ?? "", out var ep) ? ep : new IPEndPoint(IPAddress.Loopback, 14550 + gcsNumber - 1);
             return new SitlGcsSessionFactory(new SitlGcsOptions(root, QgcFor, config["Sitl:Executable"]));
         });
-        services.AddSingleton<IMalfunctionEffects>(new CompositeMalfunctionEffects(new DatalinkMalfunctionEffects(), new SitlMalfunctionEffects()));
+        services.AddSingleton<ICigiLink>(_ => new UdpCigiLink(n =>
+            IPEndPoint.TryParse(config[$"Gcs:Ig:{n}"] ?? "", out var ep) && ep.Port != 0 ? ep : null));
+        services.AddSingleton<IMalfunctionEffects>(sp => new CompositeMalfunctionEffects(
+            new DatalinkMalfunctionEffects(), new SitlMalfunctionEffects(), new CameraMalfunctionEffects(sp.GetRequiredService<ICigiLink>())));
         services.AddSingleton<IWeatherEffects, SitlWindEffects>();
         services.AddSingleton(new RecordingStore(config["Data:Path"] ?? "data/uavtrainer.db"));
         services.AddSingleton<IDisPublisher>(_ => bool.TryParse(config["Dis:Enabled"], out var on) && on

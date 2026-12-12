@@ -1,3 +1,4 @@
+using UavTrainer.Cigi;
 using UavTrainer.Lessons;
 
 namespace UavTrainer.Runtime;
@@ -30,9 +31,6 @@ public sealed class SitlMalfunctionEffects : IMalfunctionEffects
             case MalfunctionKind.LowBattery:
                 await Set(gcs, "SIM_BATT_VOLTAGE", Has(active, MalfunctionKind.LowBattery) ? LowBatteryVolts : HealthyBatteryVolts, ct);
                 break;
-            case MalfunctionKind.CameraFailure:
-                if (activated) throw new NotSupportedException("Camera failure needs the CIGI sender to the IG (S7); the video is unaffected.");
-                break;
         }
     }
 
@@ -55,13 +53,27 @@ public sealed class SitlMalfunctionEffects : IMalfunctionEffects
     }
 }
 
+/// <summary>
+/// Camera failure happens in the IG: the CIGI feed reports whatever is active, so all there is to do here is say
+/// so when the GCS has no IG to tell.
+/// </summary>
+public sealed class CameraMalfunctionEffects(ICigiLink link) : IMalfunctionEffects
+{
+    public Task ApplyAsync(IGcsSession gcs, ActiveMalfunction changed, bool activated, IReadOnlyList<ActiveMalfunction> active, CancellationToken ct = default)
+    {
+        if (activated && changed.Kind == MalfunctionKind.CameraFailure && !link.Has(changed.GcsNumber))
+            throw new NotSupportedException($"No CIGI address for GCS {changed.GcsNumber}'s IG (Gcs:Ig:{changed.GcsNumber}); the video is unaffected.");
+        return Task.CompletedTask;
+    }
+}
+
 /// <summary>Applies the class's weather to one GCS.</summary>
 public interface IWeatherEffects
 {
     Task ApplyAsync(IGcsSession gcs, Weather weather, CancellationToken ct = default);
 }
 
-/// <summary>Wind acts on the flight model. Clouds, fog and rain are the IG's job (S7, G5).</summary>
+/// <summary>Wind acts on the flight model. Clouds, fog and rain are the IG's job (ClassCigiFeed, G5).</summary>
 public sealed class SitlWindEffects : IWeatherEffects
 {
     public async Task ApplyAsync(IGcsSession gcs, Weather weather, CancellationToken ct = default)

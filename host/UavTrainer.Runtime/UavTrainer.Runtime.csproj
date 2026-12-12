@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\UavTrainer.Cigi\UavTrainer.Cigi.csproj" />
     <ProjectReference Include="..\UavTrainer.Dis\UavTrainer.Dis.csproj" />
     <ProjectReference Include="..\UavTrainer.Lessons\UavTrainer.Lessons.csproj" />
     <ProjectReference Include="..\UavTrainer.Mavlink\UavTrainer.Mavlink.csproj" />
