@@ -7,6 +7,7 @@ import {
   Color,
   ConstantPositionProperty,
   ConstantProperty,
+  Credit,
   Entity,
   EllipsoidTerrainProvider,
   HeightReference,
@@ -46,6 +47,8 @@ function localImagery(extent: ImageryExtent) {
       minimumLevel: extent.minZoom,
       maximumLevel: extent.maxZoom,
       rectangle: Rectangle.fromDegrees(extent.west, extent.south, extent.east, extent.north),
+      // Shown on the map itself (second argument), not behind the "Data attribution" link.
+      credit: new Credit('Imagery: USDA NAIP · Elevation: USGS 3DEP', true),
     }),
   )
 }
