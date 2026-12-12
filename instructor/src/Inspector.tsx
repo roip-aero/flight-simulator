@@ -149,7 +149,7 @@ export default function Inspector({ lesson, onChange, mode, onMode, children }: 
                 onChange={(kind) => malfunction(m.id, { kind, motorIndex: kind === 'VtolMotorFailure' ? 1 : null })}
               />
             </Row>
-            {m.kind === 'CameraFailure' && <p className="hint">Has no effect until the IG link is built.</p>}
+            {m.kind === 'CameraFailure' && <p className="hint">Turns the payload video black. Shows once the IG is connected.</p>}
             {m.kind === 'VtolMotorFailure' && (
               <Row label="Motor">
                 <SelectField

@@ -34,7 +34,7 @@ On the host, set `Gcs:Ig:1` (or `IG_IP` for Docker) to this PC's address, and st
 |---|---|
 | `Source/UavTrainerIg/Cigi/CigiDecoder.*` | Datagram → `Cigi::Message`. No Unreal types |
 | `Source/UavTrainerIg/Cigi/CigiReceiver.*` | UDP socket; keeps the newest message |
-| `Source/UavTrainerIg/IgGameMode.*` | Builds the scene, moves entities, camera (with zoom and IR), sun and weather |
+| `Source/UavTrainerIg/IgGameMode.*` | Builds the scene, moves entities, camera (with zoom, IR and failure), sun and weather |
 | `Source/UavTrainerIg/IgWeather.h` | CIGI weather → fog density, cloud layer, rain. No Unreal types |
 | `Source/UavTrainerIg/IgEntity.*` | A UAV, vehicle or person: a box until T5 brings models |
 | `Scripts/make_infrared_material.py` | Makes the IR post-process material |
@@ -75,3 +75,4 @@ g++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined ig/tests/CigiD
 10. It also works as a packaged build, not just in the editor.
 11. Fog added live is grey or white, not black, and at 2000 m visibility things 2 km away are barely visible.
 12. Clouds appear at the lesson's base, and more cover means more cloud. Rain falls down the picture, in IR too.
+13. Injecting "Camera failure" turns the picture fully black, in EO, IR and rain, while the video keeps running. Clearing it brings back the same sensor and weather. The black is a camera fade on the viewport, so check that it also reaches the video QGC gets (G2).

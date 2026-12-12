@@ -34,6 +34,7 @@ private:
 	void UpdateEntities(const Cigi::Message& Message);
 	void UpdateCamera(const Cigi::Message& Message);
 	void UpdateSensor(Cigi::Sensor Sensor);
+	void UpdateCameraFailure(bool bFailed);
 	void UpdateWeather(const IgWeather::Scene& Weather);
 	void UpdatePostProcess();
 	void UpdateSun(const Cigi::Celestial& Time);
@@ -75,5 +76,6 @@ private:
 	FCigiReceiver Receiver;
 	int32 OwnEntityId = 0;
 	Cigi::Sensor ShownSensor = Cigi::Sensor::Daylight;
+	bool bShownFailed = false;
 	IgWeather::Scene ShownWeather;
 };

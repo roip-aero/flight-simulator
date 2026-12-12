@@ -323,7 +323,7 @@ function GcsPanel(props: {
         <Row label="Failure">
         <SelectField value={kind} options={MALFUNCTIONS} onChange={setKind} />
       </Row>
-      {kind === 'CameraFailure' && <p className="hint">Has no effect until the IG link is built.</p>}
+      {kind === 'CameraFailure' && <p className="hint">Turns the payload video black. Shows once the IG is connected.</p>}
       {kind === 'VtolMotorFailure' && (
         <Row label="Motor">
           <SelectField value={motor} options={{ '1': 'Motor 1', '2': 'Motor 2', '3': 'Motor 3', '4': 'Motor 4' }} onChange={setMotor} />

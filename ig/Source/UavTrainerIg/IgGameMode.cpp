@@ -2,6 +2,7 @@
 
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Cesium3DTileset.h"
 #include "CesiumGeoreference.h"
 #include "CesiumSunSky.h"
@@ -110,11 +111,11 @@ void AIgGameMode::Apply(const Cigi::Message& Message)
 	UpdateEntities(Message);
 	UpdateCamera(Message);
 	UpdateSensor(Message.PayloadSensor);
+	UpdateCameraFailure(Message.bCameraFailed);
 	if (Message.Time) UpdateSun(*Message.Time);
 	const IgWeather::Scene Weather = IgWeather::From(Message);
 	if (!(Weather == ShownWeather)) UpdateWeather(Weather);
 	// Pause needs nothing: the host keeps sending the same positions, and nothing here moves by itself.
-	// Camera failure is G7.
 }
 
 void AIgGameMode::UpdateEntities(const Cigi::Message& Message)
@@ -171,6 +172,19 @@ void AIgGameMode::UpdateSensor(Cigi::Sensor Sensor)
 	UpdatePostProcess();
 }
 
+/** A failed camera gives a black picture. The video itself keeps running, so QGC shows black and not "no video". */
+void AIgGameMode::UpdateCameraFailure(bool bFailed)
+{
+	if (bFailed == bShownFailed) return;
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (!Player || !Player->PlayerCameraManager) return; // tried again on the next message
+
+	bShownFailed = bFailed;
+	if (bFailed) Player->PlayerCameraManager->SetManualCameraFade(1, FLinearColor::Black, false);
+	else Player->PlayerCameraManager->StopCameraFade();
+	UpdatePostProcess();
+}
+
 void AIgGameMode::UpdateWeather(const IgWeather::Scene& Weather)
 {
 	ShownWeather = Weather;
@@ -191,6 +205,7 @@ void AIgGameMode::UpdatePostProcess()
 {
 	FPostProcessSettings& Picture = PayloadCamera->GetCameraComponent()->PostProcessSettings;
 	Picture.WeightedBlendables.Array.Reset();
+	if (bShownFailed) return; // these are drawn after the fade to black, so they would show on top of it
 	if (Infrared && ShownSensor != Cigi::Sensor::Daylight)
 	{
 		Infrared->SetScalarParameterValue(TEXT("BlackHot"), ShownSensor == Cigi::Sensor::IrBlackHot ? 1.f : 0.f);
