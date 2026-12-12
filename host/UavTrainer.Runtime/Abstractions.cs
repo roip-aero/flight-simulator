@@ -54,4 +54,5 @@ public sealed record ClassLive(
     double ElapsedSeconds,
     IReadOnlyList<GcsLive> Gcs,
     IReadOnlyList<ActiveMalfunction> ActiveMalfunctions,
-    Weather Weather);
+    Weather Weather,
+    IReadOnlyList<CgfState> Entities);

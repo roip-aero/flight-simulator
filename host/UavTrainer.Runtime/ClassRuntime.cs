@@ -4,7 +4,8 @@ namespace UavTrainer.Runtime;
 
 /// <summary>
 /// Runs one class: starts its GCS, keeps class time, fires scheduled malfunctions, and applies live controls
-/// (pause, resume, inject, clear, end). Persists the class state as it changes.
+/// (pause, resume, inject, clear, end), and moves the
+/// scripted entities. Persists the class state as it changes.
 /// </summary>
 public sealed class ClassRuntime : IAsyncDisposable
 {
@@ -13,6 +14,7 @@ public sealed class ClassRuntime : IAsyncDisposable
     readonly IMalfunctionEffects _effects;
     readonly IWeatherEffects? _weatherEffects;
     readonly LessonStore _store;
+    readonly CgfRunner _cgf;
     readonly SemaphoreSlim _gate = new(1, 1);
     readonly Dictionary<int, IGcsSession> _gcs = new();
     readonly Dictionary<Guid, ActiveMalfunction> _active = new();
@@ -22,8 +24,9 @@ public sealed class ClassRuntime : IAsyncDisposable
     Task? _loop;
     DateTime? _startedUtc;
 
-    public ClassRuntime(TrainingClass cls, IGcsSessionFactory factory, IMalfunctionEffects effects, LessonStore store, ClassClock? clock = null, IWeatherEffects? weatherEffects = null)
+    public ClassRuntime(TrainingClass cls, IGcsSessionFactory factory, IMalfunctionEffects effects, LessonStore store, ClassClock? clock = null, IWeatherEffects? weatherEffects = null, ITerrainHeight? terrain = null)
     {
+        _cgf = new CgfRunner(cls.Lesson.CgfEntities ?? [], terrain, cls.Lesson.Home.AltMslM);
         _weatherEffects = weatherEffects;
         Weather = cls.Lesson.Weather;
         _class = cls;
@@ -68,6 +71,7 @@ public sealed class ClassRuntime : IAsyncDisposable
             Clock.Start();
             Persist();
             Emit("class-started", null, $"{_gcs.Count} GCS");
+            UpdateEntities();
             _loop = Task.Run(() => LoopAsync(_cts.Token));
         }
         finally { _gate.Release(); }
@@ -207,8 +211,16 @@ public sealed class ClassRuntime : IAsyncDisposable
                 await ActivateAsync(new ActiveMalfunction(m.Id, m.GcsNumber, m.Kind, m.MotorIndex, elapsed, Scheduled: true,
                                                           m.DurationSeconds is { } d ? elapsed + d : null), ct);
             }
+
+            UpdateEntities();
         }
         finally { _gate.Release(); }
+    }
+
+    void UpdateEntities()
+    {
+        foreach (var e in _cgf.Update(Clock.Elapsed.TotalSeconds, LiveGcs()))
+            Emit($"cgf-{e.Status.ToString().ToLowerInvariant()}", null, e.Name);
     }
 
     async Task LoopAsync(CancellationToken ct)
@@ -247,8 +259,10 @@ public sealed class ClassRuntime : IAsyncDisposable
 
     public ClassLive Live() => new(
         _class.Id, State, Clock.Elapsed.TotalSeconds,
-        _gcs.Values.OrderBy(s => s.Gcs.Number).Select(s => new GcsLive(s.Gcs.Number, s.Telemetry, s.LinkDropped)).ToList(),
-        ActiveMalfunctions, Weather);
+        LiveGcs(), ActiveMalfunctions, Weather, _cgf.States);
+
+    List<GcsLive> LiveGcs() =>
+        _gcs.Values.OrderBy(s => s.Gcs.Number).Select(s => new GcsLive(s.Gcs.Number, s.Telemetry, s.LinkDropped)).ToList();
 
     void Persist()
     {

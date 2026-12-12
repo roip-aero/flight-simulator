@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using UavTrainer.Dis;
 using UavTrainer.Lessons;
 
 namespace UavTrainer.Runtime;
@@ -16,6 +17,8 @@ public static class RuntimeEndpoints
     /// <summary>
     /// Config: <c>Sitl:Root</c> (default <c>../../sitl</c> from the host's content root), <c>Sitl:Executable</c>,
     /// and <c>Gcs:Qgc:{n}</c> = "ip:port" for GCS n's QGC (default 127.0.0.1, UDP 14550 + n - 1).
+    /// DIS output is off unless <c>Dis:Enabled</c> is true; <c>Dis:Address</c> (default broadcast), <c>Dis:Port</c> (3000)
+    /// and <c>Dis:ExerciseId</c> (1) say where it goes. Ground heights come from <c>Tiles:Root</c>/terrain.
     /// </summary>
     public static IServiceCollection AddRuntime(this IServiceCollection services, IConfiguration config)
     {
@@ -30,6 +33,14 @@ public static class RuntimeEndpoints
         services.AddSingleton<IMalfunctionEffects>(new CompositeMalfunctionEffects(new DatalinkMalfunctionEffects(), new SitlMalfunctionEffects()));
         services.AddSingleton<IWeatherEffects, SitlWindEffects>();
         services.AddSingleton(new RecordingStore(config["Data:Path"] ?? "data/uavtrainer.db"));
+        services.AddSingleton<IDisPublisher>(_ => bool.TryParse(config["Dis:Enabled"], out var on) && on
+            ? new OpenDisPublisher(new DisOptions(
+                ExerciseId: byte.TryParse(config["Dis:ExerciseId"], out var exercise) ? exercise : (byte)1,
+                Address: config["Dis:Address"] ?? "255.255.255.255",
+                Port: int.TryParse(config["Dis:Port"], out var port) ? port : 3000))
+            : new NullDisPublisher());
+        services.AddSingleton<ITerrainHeight>(sp => new QuantizedMeshTerrain(Path.Combine(
+            Path.GetFullPath(config["Tiles:Root"] ?? "../../terrain/out", sp.GetRequiredService<IHostEnvironment>().ContentRootPath), "terrain")));
         services.AddSingleton<ClassRegistry>();
         return services;
     }

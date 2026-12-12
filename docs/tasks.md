@@ -49,10 +49,10 @@ Workstreams map to people:
 | G5 | Weather in the IG: clouds/ceiling, fog/visibility, rain (Niagara), time of day, all driven by CIGI. | G | 1.5 | G3 |
 | G6 | IR mode: post-process white-hot/black-hot palette, hot-object stencil on vehicles and people, toggled by CIGI. | G | 1 | G4 |
 | G7 | Camera-failure effect (frozen/blank) via a CIGI user packet. | G | 0.5 | G4 |
-| T4 | CGF runner: path following on the terrain, start triggers (time, UAV within X km), publishes to the host (→ CIGI) and DIS. | T | 2 | T3, S6 |
+| T4 | CGF runner: path following on the terrain, start triggers (time, UAV within X km), publishes to the host (→ CIGI) and DIS. | T | 2 | T3, S6. **Done:** `GET /api/classes/{id}/live` lists entities; DIS is off unless `Dis:Enabled=true` (`Dis:Address`, `Dis:Port`). CIGI output is S7. |
 | T5 | 3D models for the truck, cars and a person (free or own assets), stencil-tagged as hot. | T | 0.5 | G6 |
 | U3 | Live class view: SignalR telemetry, UAVs + CGF + tracks on CesiumJS, malfunction/weather/freeze controls per GCS/class. | U | 2 | U2, S6 |
-| S9 | Recorder: time-stamped state + event log per class session in SQLite. | S | 1 | S6. **Done:** `GET /api/classes/{id}/recording` returns events and 2 Hz tracks per GCS; CGF entities join with T4. |
+| S9 | Recorder: time-stamped state + event log per class session in SQLite. | S | 1 | S6. **Done:** `GET /api/classes/{id}/recording` returns events and 2 Hz tracks per GCS; recordings include CGF entities since T4. |
 | U4 | Debrief: replay of the track and entities on CesiumJS with an event timeline and scrubbing. | U | 1.5 | S9, U3 |
 
 ## Week 2, day 9–10: harden and rehearse

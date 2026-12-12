@@ -1,14 +1,17 @@
 using System.Collections.Concurrent;
+using UavTrainer.Dis;
 using UavTrainer.Lessons;
 
 namespace UavTrainer.Runtime;
 
 /// <summary>The live classes of this host.</summary>
-public sealed class ClassRegistry(LessonStore store, IGcsSessionFactory gcs, IMalfunctionEffects effects, IWeatherEffects? weather = null, RecordingStore? recordings = null) : IAsyncDisposable
+public sealed class ClassRegistry(LessonStore store, IGcsSessionFactory gcs, IMalfunctionEffects effects, IWeatherEffects? weather = null, RecordingStore? recordings = null, IDisPublisher? dis = null, ITerrainHeight? terrain = null) : IAsyncDisposable
 {
     readonly ConcurrentDictionary<Guid, ClassRuntime> _live = new();
 
     readonly ConcurrentDictionary<Guid, ClassRecorder> _recorders = new();
+
+    readonly ConcurrentDictionary<Guid, ClassDisFeed> _feeds = new();
 
     public ClassRuntime? Get(Guid id) => _live.TryGetValue(id, out var r) ? r : null;
 
@@ -17,7 +20,7 @@ public sealed class ClassRegistry(LessonStore store, IGcsSessionFactory gcs, IMa
     {
         var cls = store.GetClass(classId) ?? throw new KeyNotFoundException($"No class {classId}.");
         if (cls.State != ClassState.Created) throw new InvalidOperationException($"Class is {cls.State}, not Created.");
-        var runtime = new ClassRuntime(cls, gcs, effects, store, weatherEffects: weather);
+        var runtime = new ClassRuntime(cls, gcs, effects, store, weatherEffects: weather, terrain: terrain);
         if (!_live.TryAdd(classId, runtime)) throw new InvalidOperationException("Class is already live.");
         var recorder = recordings is null ? null : new ClassRecorder(runtime, recordings);
         try { await runtime.StartAsync(ct); }
@@ -32,6 +35,11 @@ public sealed class ClassRegistry(LessonStore store, IGcsSessionFactory gcs, IMa
             _recorders[classId] = recorder;
             recorder.Start();
         }
+        if (dis is not null and not NullDisPublisher)
+        {
+            var feed = _feeds[classId] = new ClassDisFeed(runtime, dis);
+            feed.Start();
+        }
         return runtime;
     }
 
@@ -40,6 +48,7 @@ public sealed class ClassRegistry(LessonStore store, IGcsSessionFactory gcs, IMa
     {
         if (_live.TryRemove(classId, out var runtime))
         {
+            if (_feeds.TryRemove(classId, out var feed)) await feed.DisposeAsync();
             await runtime.EndAsync(ct);
             // After EndAsync, so the class-ended event is in the recording.
             if (_recorders.TryRemove(classId, out var recorder)) await recorder.DisposeAsync();
