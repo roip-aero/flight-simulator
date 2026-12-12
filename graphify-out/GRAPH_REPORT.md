@@ -1,17 +1,17 @@
 # Graph Report - flight-simulator  (2026-12-12)
 
 ## Corpus Check
-- 366 files · ~309,726 words
+- 369 files · ~311,910 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 27 file(s) not represented in the graph (top: .dll 10, (none) 6, .cmd 2)
 
 ## Summary
-- 3588 nodes · 6276 edges · 289 communities (258 shown, 31 thin omitted)
-- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 551 edges (avg confidence: 0.85)
+- 3674 nodes · 6402 edges · 300 communities (266 shown, 34 thin omitted)
+- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 554 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8e503b57`
+- Built from commit: `eddb5159`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,7 +19,7 @@
 - pull-hig.mjs
 - LessonStore
 - Task
-- download_area.py
+- make_sitl_terrain.py
 - Model.cs
 - ClassRegistry
 - GcsLauncher
@@ -42,22 +42,21 @@
 - template.sh
 - QuantizedMeshTerrain
 - UAV Trainer Demo — Spec
-- ClassRuntime
+- IReadOnlyList
 - Widgets
-- SitlGcsSession
+- FVideoStreamer
 - Codebase Design
 - hig-lookup.md
 - Apple Pay
-- split-views.md
+- layout.md
 - Apple Design Skill
 - During the session
 - contrast.mjs
 - sync-plugin.mjs
-- uavtrainer_lessons
+- UavTrainer.Mavlink
 - The classic principles
 - GcsTelemetry
 - Globe.tsx
-- sheets.md
 - Machine learning
 - sync-plugin.test.mjs
 - HTML Report Format
@@ -152,7 +151,7 @@
 - Design Process (Do This BEFORE Generating JSON)
 - <Questionnaire title>
 - SitlEffectTests.Running
-- GcsProcess
+- acceptance.py
 - UavTrainer.Lessons.Tests.csproj
 - Samples.FindTheTruck
 - UavTrainer.Runtime.Tests.csproj
@@ -224,9 +223,9 @@
 - Cross-platform translation
 - image-wells.md
 - CgfTests.cs
-- NFC
+- RuntimeEndpoints.Live
 - status-bars.md
-- Collections
+- main
 - Color wells
 - Message
 - iCloud
@@ -241,11 +240,13 @@
 - Render & Validate (MANDATORY)
 - Modern Aesthetics
 - Reference
+- render_excalidraw.py
 - UAV Trainer
 - build_tiles.sh
 - CigiDecoder.h
 - demo-spec.md
 - Demo Task Breakdown
+- download_area.py
 - Web views
 - interface
 - interface
@@ -267,6 +268,7 @@
 - Depth Assessment (Do This First)
 - Terrain is Marana, Arizona, not Israel
 - Program.cs
+- GcsRouter.Observe
 - tsconfig.json
 - .claude/CLAUDE.md
 - implement-spec/SKILL.md
@@ -274,6 +276,7 @@
 - 0003-cesiumjs-instead-of-instructor-ig.md
 - excalidraw-render
 - 0006-host-and-sitl-in-docker-on-instructor-pc.md
+- View
 - Running PC A in Docker
 - DemoLessonTests.Load
 - IgEntity.h
@@ -289,23 +292,30 @@
 - UavTrainer.Runtime
 - UavTrainerIgTarget
 - Tile
-- GcsConfig
+- s1_gimbal.py
 - make_weather_materials.py
+- SITL GCS
 - Scene
-- Celestial
-- Column views
+- MalfunctionKind
+- Collaboration and sharing
+- Activity views
+- Modality
+- path-controls.md
+- Dock menus
+- Home Screen quick actions
+- LessonEndpoints.AddLessons
 
 ## God Nodes (most connected - your core abstractions)
 1. `ClassRuntime` - 76 edges
-2. `AIgGameMode` - 53 edges
+2. `AIgGameMode` - 70 edges
 3. `GcsRouter` - 42 edges
 4. `Message` - 35 edges
 5. `Env` - 35 edges
-6. `PayloadCamera` - 33 edges
-7. `GcsTelemetry` - 30 edges
-8. `ClassRegistry` - 29 edges
-9. `IGcsSession` - 24 edges
-10. `LiveView()` - 22 edges
+6. `FVideoStreamer` - 33 edges
+7. `PayloadCamera` - 33 edges
+8. `GcsTelemetry` - 30 edges
+9. `ClassRegistry` - 29 edges
+10. `IGcsSession` - 24 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Windows, Linux and Docker` --references--> `GcsLauncher`  [INFERRED]
@@ -314,43 +324,39 @@
   sitl/README.md → host/UavTrainer.Mavlink/PayloadCamera.cs
 - `MAVLink router (`host/UavTrainer.Mavlink`)` --references--> `GcsRouter`  [INFERRED]
   sitl/README.md → host/UavTrainer.Mavlink/GcsRouter.cs
+- `MAVLink router (`host/UavTrainer.Mavlink`)` --references--> `GcsTelemetry`  [INFERRED]
+  sitl/README.md → host/UavTrainer.Mavlink/GcsTelemetry.cs
 - `Build and run` --references--> `AIgGameMode`  [INFERRED]
   ig/README.md → ig/Source/UavTrainerIg/IgGameMode.h
-- `Layout` --references--> `Message`  [INFERRED]
-  ig/README.md → ig/Source/UavTrainerIg/Cigi/CigiDecoder.h
 
 ## Import Cycles
 - None detected.
 
-## Communities (289 total, 31 thin omitted)
+## Communities (300 total, 34 thin omitted)
 
 ### Community 0 - "pull-hig.mjs"
 Cohesion: 0.07
 Nodes (65): abstractOf(), ALL_PLATFORMS, anchorEntries(), anchorMapFor(), cellText(), collapseBlankLines(), collectReferences(), coveredPlatformsLine() (+57 more)
 
-### Community 1 - "LessonStore"
-Cohesion: 0.21
-Nodes (3): LessonEndpoints, LessonStore, StoreTests
-
 ### Community 2 - "Task"
-Cohesion: 0.14
-Nodes (3): ActiveMalfunction, SitlMalfunctionEffects, RecordingEffects
+Cohesion: 0.12
+Nodes (3): SitlMalfunctionEffects, GcsLauncher, Running
 
-### Community 3 - "download_area.py"
-Cohesion: 0.06
-Nodes (26): compute_bounding_box(), main(), render(), validate_excalidraw(), Gcs, log(), main(), offset() (+18 more)
+### Community 3 - "make_sitl_terrain.py"
+Cohesion: 0.16
+Nodes (8): Dem, east_blocks(), f32(), longitude_scale(), main(), offset(), pack(), write_degree()
 
 ### Community 4 - "Model.cs"
-Cohesion: 0.15
-Nodes (14): CgfEntity, CgfModel, Car, Person, Truck, GeoPoint, CgfRunner, Mover (+6 more)
+Cohesion: 0.21
+Nodes (10): CgfEntity, GeoPoint, CgfRunner, Mover, States, CgfState, CgfStatus, Arrived (+2 more)
 
 ### Community 5 - "ClassRegistry"
-Cohesion: 0.10
-Nodes (6): ClassCigiFeed, ClassRegistry, Live, ClassBroadcaster, LiveUpdate, RuntimeEndpoints
+Cohesion: 0.12
+Nodes (6): ClassCigiFeed, ClassDisFeed, ClassRegistry, Live, ClassBroadcaster, ClassHub
 
 ### Community 6 - "GcsLauncher"
-Cohesion: 0.08
-Nodes (10): UavTrainer.Sitl.Tests, GcsLauncher, Running, GcsLaunchPlan, GcsLaunchPlanTests, CanRunPinnedSitl, SitlRoot, SitlTerrainTests (+2 more)
+Cohesion: 0.06
+Nodes (18): UavTrainer.Sitl.Tests, GcsConfig, HostPort, SparePort, HomePosition, GcsLaunchPlan, GcsProcess, Gcs (+10 more)
 
 ### Community 7 - "LiveView.tsx"
 Cohesion: 0.11
@@ -373,11 +379,11 @@ Cohesion: 0.06
 Nodes (30): Before exploring, read these, Domain Docs, File structure, Flag ADR conflicts, Use the glossary's vocabulary, Conventions, Issue tracker: GitHub, Pull requests as a triage surface (+22 more)
 
 ### Community 12 - "Fact"
-Cohesion: 0.34
-Nodes (4): RecorderTests, ClassRuntimeTests, Throwing, Env
+Cohesion: 0.18
+Nodes (11): ClassRuntime, ActiveMalfunctions, ClassId, Clock, Events, Lesson, State, Weather (+3 more)
 
 ### Community 13 - "PayloadCamera"
-Cohesion: 0.13
+Cohesion: 0.14
 Nodes (7): PayloadCamera, HfovDeg, Sensor, ZoomPct, PayloadCameraTests, ManualTime, TimestampFrequency
 
 ### Community 14 - "Typography"
@@ -385,11 +391,11 @@ Cohesion: 0.06
 Nodes (33): AX1, AX2, AX3, AX4, AX5, Change log, Conveying hierarchy, Desktop (macOS) (+25 more)
 
 ### Community 15 - "ClassRecorder"
-Cohesion: 0.15
-Nodes (6): RuntimeEvent, ClassRecorder, CgfSample, Recording, RecordingStore, TrackSample
+Cohesion: 0.12
+Nodes (10): CgfModel, Car, Person, Truck, RuntimeEvent, ClassRecorder, CgfSample, Recording (+2 more)
 
 ### Community 16 - "MavlinkFrameReader.Feed"
-Cohesion: 0.16
+Cohesion: 0.14
 Nodes (6): MavlinkFrame, MavlinkFrameReader, FrameReaderTests, Frames, TelemetryTests, WriterTests
 
 ### Community 17 - "teach/SKILL.md"
@@ -397,7 +403,7 @@ Cohesion: 0.07
 Nodes (25): Learning Record Format, Numbering, Optional sections, Supersession, Template, What does _not_ qualify, When to write a learning record, MISSION.md Format (+17 more)
 
 ### Community 18 - "layout.md"
-Cohesion: 0.15
+Cohesion: 0.19
 Nodes (6): Best practices, Designing for iPadOS, Best practices, Feedback, Platform considerations, Related guidelines
 
 ### Community 19 - "Live Activities"
@@ -420,29 +426,33 @@ Nodes (24): 1. Scope the procedure, 2. Map each stage's journey, 3. Author the w
 Cohesion: 0.13
 Nodes (15): Acceptance script, Aircraft, Data attribution, Day-1 risks to spike, Demo configuration, Hardware, Lesson model, Malfunction mapping (+7 more)
 
-### Community 26 - "ClassRuntime"
-Cohesion: 0.09
-Nodes (13): IMalfunctionEffects, ClassClock, Elapsed, Running, ClassRuntime, ActiveMalfunctions, ClassId, Clock (+5 more)
+### Community 26 - "IReadOnlyList"
+Cohesion: 0.12
+Nodes (7): ActiveMalfunction, ClassLive, IMalfunctionEffects, LiveUpdate, DatalinkMalfunctionEffects, Throwing, RecordingEffects
 
 ### Community 27 - "Widgets"
 Cohesion: 0.08
 Nodes (25): Accented, Accessory widgets, Adding interactivity, Anatomy, Appearances, Apple HomeView, Best practices, Change log (+17 more)
 
-### Community 28 - "SitlGcsSession"
-Cohesion: 0.16
-Nodes (6): SitlGcsSession, Gcs, LinkDropped, PayloadHfovDeg, PayloadSensor, Telemetry
+### Community 28 - "FVideoStreamer"
+Cohesion: 0.05
+Nodes (19): FVideoStreamer::Run(), FVideoStreamer::Stop(), FRunnableThread, FVideoStreamer, bStopping, Encoder, EncoderArgs, EncoderInput (+11 more)
 
 ### Community 29 - "Codebase Design"
 Cohesion: 0.09
 Nodes (21): 1. In-process, 2. Local-substitutable, 3. Remote but owned (Ports & Adapters), 4. True external (Mock), Deepening, Dependency categories, Seam discipline, Testing strategy: replace, don't layer (+13 more)
 
 ### Community 30 - "hig-lookup.md"
-Cohesion: 0.15
-Nodes (6): Best practices, Designing for iOS, Best practices, Gyroscope and accelerometer, Platform considerations, Related guidelines
+Cohesion: 0.10
+Nodes (10): Best practices, Designing for iOS, Best practices, Gyroscope and accelerometer, Platform considerations, Related guidelines, Background tag reading, In-app tag reading (+2 more)
 
 ### Community 31 - "Apple Pay"
 Cohesion: 0.09
 Nodes (23): Apple Pay, Apple Pay button, Apple Pay mark, Black, Button size and position, Button styles, Button types, Change log (+15 more)
+
+### Community 32 - "layout.md"
+Cohesion: 0.09
+Nodes (18): Best practices, Collections, Mobile (iOS, iPadOS), Platform considerations, Related guidelines, Best practices, Column views, Platform considerations (+10 more)
 
 ### Community 33 - "Apple Design Skill"
 Cohesion: 0.09
@@ -460,21 +470,21 @@ Nodes (19): channel(), checkTokenTable(), composite(), contrastRatio(), luminanc
 Cohesion: 0.17
 Nodes (20): assertRealParents(), diffMirror(), escapeRegExp(), IGNORED, isAppleText(), main(), MIRRORED, namePages() (+12 more)
 
+### Community 37 - "UavTrainer.Mavlink"
+Cohesion: 0.20
+Nodes (3): UavTrainer.Cigi, UavTrainer.Cigi.Tests, UavTrainer.Mavlink
+
 ### Community 38 - "The classic principles"
 Cohesion: 0.10
 Nodes (20): Aesthetic integrity, Consistency, Deference, clarity, and depth, Design heritage, Direct manipulation, Feedback and dialog, Forgiveness, How to cite it (+12 more)
 
 ### Community 39 - "GcsTelemetry"
-Cohesion: 0.07
-Nodes (29): GcsTelemetry, AltitudeMslM, Armed, BaseMode, BatteryVolts, CustomMode, GimbalPitchDeg, GimbalRollDeg (+21 more)
+Cohesion: 0.10
+Nodes (21): GcsTelemetry, AltitudeMslM, Armed, BaseMode, BatteryVolts, CustomMode, GimbalPitchDeg, GimbalRollDeg (+13 more)
 
 ### Community 40 - "Globe.tsx"
 Cohesion: 0.13
 Nodes (15): liveClasses(), COLORS, Globe(), Health, ImageryExtent, Line, loadBaseImagery(), localImagery() (+7 more)
-
-### Community 41 - "sheets.md"
-Cohesion: 0.09
-Nodes (20): Activity views, Best practices, Platform considerations, Related guidelines, Share and action extensions, Best practices, Change log, Collaboration and sharing (+12 more)
 
 ### Community 42 - "Machine learning"
 Cohesion: 0.10
@@ -495,10 +505,6 @@ Nodes (13): DebriefView(), Props, SPEEDS, eventText(), groundSpeedOf(), countUnt
 ### Community 46 - "compilerOptions"
 Cohesion: 0.10
 Nodes (19): compilerOptions, allowArbitraryExtensions, allowImportingTsExtensions, erasableSyntaxOnly, jsx, lib, module, moduleDetection (+11 more)
-
-### Community 47 - "sf-symbols.md"
-Cohesion: 0.13
-Nodes (12): Best practices, Dock menus, Platform considerations, Related guidelines, Best practices, Home Screen quick actions, Platform considerations, Related guidelines (+4 more)
 
 ### Community 48 - "App Clips"
 Cohesion: 0.11
@@ -545,8 +551,8 @@ Cohesion: 0.12
 Nodes (15): Gcs__Ig__1, Gcs__Qgc__1, Gcs__Qgc__2, Gcs__Qgc__3, build, environment, image, init (+7 more)
 
 ### Community 60 - "IReadOnlyList"
-Cohesion: 0.18
-Nodes (5): ClassHub, CollectingHub, All, Clients, Groups
+Cohesion: 0.19
+Nodes (4): CollectingHub, All, Clients, Groups
 
 ### Community 61 - "Buttons"
 Cohesion: 0.14
@@ -645,8 +651,8 @@ Cohesion: 0.18
 Nodes (11): Animations, Change log, Custom symbols, Design variants, Gradients, Platform considerations, Related guidelines, Rendering modes (+3 more)
 
 ### Community 85 - "IGcsSession"
-Cohesion: 0.09
-Nodes (18): ClassLive, GcsLive, IGcsSession, Gcs, LinkDropped, PayloadHfovDeg, PayloadSensor, Telemetry (+10 more)
+Cohesion: 0.07
+Nodes (28): PayloadSensor, Daylight, IrBlackHot, IrWhiteHot, GcsLive, IGcsSession, Gcs, LinkDropped (+20 more)
 
 ### Community 86 - "AirPlay"
 Cohesion: 0.20
@@ -657,7 +663,7 @@ Cohesion: 0.20
 Nodes (10): Alerts, Anatomy, Best practices, Buttons, Change log, Content, Desktop (macOS), Mobile (iOS, iPadOS) (+2 more)
 
 ### Community 88 - "sf-symbols.md"
-Cohesion: 0.24
+Cohesion: 0.17
 Nodes (5): Best practices, Branding, Change log, Platform considerations, Related guidelines
 
 ### Community 89 - "App icons"
@@ -689,11 +695,11 @@ Cohesion: 0.20
 Nodes (9): ASPNETCORE_ENVIRONMENT, applicationUrl, commandName, dotnetRunMessages, environmentVariables, launchBrowser, profiles, http (+1 more)
 
 ### Community 96 - "LessonEndpoints.MapLessonApi"
-Cohesion: 0.47
+Cohesion: 0.42
 Nodes (3): ClassGcs, LessonExport, TrainingClass
 
 ### Community 97 - "UavTrainer.Sitl.Tests.csproj"
-Cohesion: 0.18
+Cohesion: 0.20
 Nodes (8): net10.0, coverlet.collector (6.0.4), Microsoft.NET.Test.Sdk (17.14.1), xunit (2.9.3), xunit.runner.visualstudio (3.1.4), Microsoft.NET.Sdk, net10.0, Microsoft.NET.Sdk
 
 ### Community 98 - "Accessibility"
@@ -741,8 +747,8 @@ Cohesion: 0.22
 Nodes (8): Further Notes, Implementation Decisions, Out of Scope, Problem Statement, Process, Solution, Testing Decisions, User Stories
 
 ### Community 109 - "UavTrainer.Sitl"
-Cohesion: 0.12
-Nodes (7): UavTrainer.Sitl, UavTrainer.Mavlink.Tests, UavTrainer.Mavlink, PayloadSensor, Daylight, IrBlackHot, IrWhiteHot
+Cohesion: 0.18
+Nodes (3): UavTrainer.Sitl, UavTrainer.Mavlink.Tests, Net
 
 ### Community 110 - "Action sheets"
 Cohesion: 0.40
@@ -844,17 +850,17 @@ Nodes (8): Design Process (Do This BEFORE Generating JSON), Step 0: Assess Depth
 Cohesion: 0.25
 Nodes (7): Anything else?, Context, Document structure, How to answer, <Questionnaire title>, <Theme heading>, What load is the system expected to handle at launch?
 
-### Community 136 - "GcsProcess"
+### Community 136 - "acceptance.py"
 Cohesion: 0.19
-Nodes (6): GcsProcess, Gcs, HasExited, IsSuspended, ProcessId, Stream
+Nodes (11): api(), check(), log(), main(), arm(), live(), range_to_search_area(), telemetry() (+3 more)
 
 ### Community 137 - "UavTrainer.Lessons.Tests.csproj"
 Cohesion: 0.25
 Nodes (7): net10.0, coverlet.collector (6.0.4), Microsoft.AspNetCore.TestHost (10.0.0), Microsoft.NET.Test.Sdk (17.14.1), xunit (2.9.3), xunit.runner.visualstudio (3.1.4), Microsoft.NET.Sdk
 
 ### Community 138 - "Samples.FindTheTruck"
-Cohesion: 0.22
-Nodes (7): LessonValidator, CgfTrigger, Lesson, Malfunction, Waypoint, Weather, ValidatorTests
+Cohesion: 0.23
+Nodes (6): LessonValidator, Lesson, Malfunction, Waypoint, Weather, ValidatorTests
 
 ### Community 139 - "UavTrainer.Runtime.Tests.csproj"
 Cohesion: 0.25
@@ -877,8 +883,8 @@ Cohesion: 0.29
 Nodes (7): Change log, Game controls, Keyboards, Physical controllers, Platform considerations, Related guidelines, Touch controls
 
 ### Community 144 - "AIgGameMode"
-Cohesion: 0.06
-Nodes (30): ACameraActor, ACesiumGeoreference, ACesiumSunSky, AIgEntity, AIgGameMode, bShownFailed, CigiPort, CloudMaterial (+22 more)
+Cohesion: 0.04
+Nodes (37): ACameraActor, ACesiumGeoreference, ACesiumSunSky, AIgEntity, AIgGameMode, bShownFailed, CigiPort, CloudMaterial (+29 more)
 
 ### Community 145 - "Gauges"
 Cohesion: 0.29
@@ -957,8 +963,8 @@ Cohesion: 0.18
 Nodes (9): net10.0, coverlet.collector (6.0.4), Microsoft.NET.Test.Sdk (17.14.1), xunit (2.9.3), xunit.runner.visualstudio (3.1.4), Microsoft.NET.Sdk, net10.0, Microsoft.NET.Sdk (+1 more)
 
 ### Community 164 - "UavTrainer.Lessons.csproj"
-Cohesion: 0.19
-Nodes (9): net10.0, Microsoft.NET.Sdk, net10.0, net10.0, Microsoft.NET.Sdk, net10.0, Microsoft.NET.Sdk, Microsoft.Data.Sqlite (10.0.16) (+1 more)
+Cohesion: 0.24
+Nodes (7): net10.0, net10.0, Microsoft.NET.Sdk, net10.0, Microsoft.NET.Sdk, Microsoft.Data.Sqlite (10.0.16), Microsoft.NET.Sdk.Web
 
 ### Community 165 - "UavTrainer.Mavlink.Tests.csproj"
 Cohesion: 0.20
@@ -1125,24 +1131,24 @@ Cohesion: 0.40
 Nodes (4): Conventions to check, Cross-platform translation, Tokens per framework, Vocabulary
 
 ### Community 206 - "image-wells.md"
-Cohesion: 0.40
+Cohesion: 0.50
 Nodes (4): Best practices, Image wells, Platform considerations, Related guidelines
 
 ### Community 207 - "CgfTests.cs"
-Cohesion: 0.18
+Cohesion: 0.16
 Nodes (3): CgfTests, Flat, SitlHomeAltitudeTests
 
-### Community 208 - "NFC"
-Cohesion: 0.50
-Nodes (4): Background tag reading, In-app tag reading, NFC, Platform considerations
+### Community 208 - "RuntimeEndpoints.Live"
+Cohesion: 0.16
+Nodes (6): ClassClock, Elapsed, Running, RuntimeEndpoints, LiveSitlTests, SitlRoot
 
 ### Community 209 - "status-bars.md"
 Cohesion: 0.50
 Nodes (3): Best practices, Platform considerations, Status bars
 
-### Community 210 - "Collections"
-Cohesion: 0.40
-Nodes (5): Best practices, Collections, Mobile (iOS, iPadOS), Platform considerations, Related guidelines
+### Community 210 - "main"
+Cohesion: 0.31
+Nodes (4): Gcs, log(), main(), offset()
 
 ### Community 211 - "Color wells"
 Cohesion: 0.33
@@ -1156,17 +1162,21 @@ Nodes (21): Decode(), ExpectedSize(), Message, Air, bCameraFailed, bPaused, Clou
 Cohesion: 0.40
 Nodes (4): Best practices, Change log, iCloud, Platform considerations
 
+### Community 214 - "IgGameMode.cpp"
+Cohesion: 0.08
+Nodes (4): AIgGameMode::BuildScene(), AIgGameMode::CaptureFrame(), AIgGameMode::StartVideo(), AIgGameMode::UpdatePostProcess()
+
 ### Community 215 - "Model.cs"
-Cohesion: 0.10
-Nodes (19): CgfTriggerKind, AtTime, UavWithinRange, ClassState, Created, Ended, Paused, Running (+11 more)
+Cohesion: 0.13
+Nodes (13): CgfTrigger, CgfTriggerKind, AtTime, UavWithinRange, ClassState, Created, Ended, Paused (+5 more)
 
 ### Community 216 - "LiveSitlTests.Real_class_starts_pauses_resumes_and_ends_a_sitl_gcs"
-Cohesion: 0.08
-Nodes (11): ICigiLink, UdpCigiLink, CompositeMalfunctionEffects, CameraMalfunctionEffects, IWeatherEffects, SitlWindEffects, SitlGcsOptions, SitlGcsSessionFactory (+3 more)
+Cohesion: 0.10
+Nodes (8): ICigiLink, UdpCigiLink, CompositeMalfunctionEffects, CameraMalfunctionEffects, IWeatherEffects, SitlWindEffects, SitlGcsOptions, CigiFeedTests
 
 ### Community 217 - "UavTrainer.Cigi.Tests.csproj"
-Cohesion: 0.29
-Nodes (6): net10.0, coverlet.collector (6.0.4), Microsoft.NET.Test.Sdk (17.14.1), xunit (2.9.3), xunit.runner.visualstudio (3.1.4), Microsoft.NET.Sdk
+Cohesion: 0.20
+Nodes (8): net10.0, coverlet.collector (6.0.4), Microsoft.NET.Test.Sdk (17.14.1), xunit (2.9.3), xunit.runner.visualstudio (3.1.4), Microsoft.NET.Sdk, net10.0, Microsoft.NET.Sdk
 
 ### Community 218 - "Printing"
 Cohesion: 0.33
@@ -1192,6 +1202,10 @@ Nodes (5): Modern Aesthetics, Opacity, Roughness, Small Markers Instead of Shape
 Cohesion: 0.40
 Nodes (4): Files, Implementation vs Review, Reference, Steps
 
+### Community 225 - "render_excalidraw.py"
+Cohesion: 0.22
+Nodes (4): compute_bounding_box(), main(), render(), validate_excalidraw()
+
 ### Community 226 - "UAV Trainer"
 Cohesion: 0.40
 Nodes (4): Aircraft and stations, Training, UAV Trainer, World
@@ -1202,7 +1216,7 @@ Nodes (4): MSYS_NO_PATHCONV, run(), build_tiles.sh script, stage()
 
 ### Community 228 - "CigiDecoder.h"
 Cohesion: 0.07
-Nodes (24): Atmosphere, VisibilityM, WindFromDeg, WindSpeedMps, FieldOfView, HorizontalDeg, Sensor, Daylight (+16 more)
+Nodes (22): Atmosphere, VisibilityM, WindFromDeg, WindSpeedMps, Celestial, Day, Hour, Minute (+14 more)
 
 ### Community 229 - "demo-spec.md"
 Cohesion: 0.29
@@ -1211,6 +1225,10 @@ Nodes (4): Day 1 spike results (2026-12-11), Findings that change the plan, Brie
 ### Community 230 - "Demo Task Breakdown"
 Cohesion: 0.29
 Nodes (7): Critical path, Cut list (if time runs out, cut in this order), Demo Task Breakdown, Week 1, day 1–2: spikes (kill the risks first), Week 1, day 3–5: build the pieces, Week 2, day 6–8: wire it together, Week 2, day 9–10: harden and rehearse
+
+### Community 231 - "download_area.py"
+Cohesion: 0.40
+Nodes (6): dem_items(), download(), get_json(), main(), naip_items(), naip_sign()
 
 ### Community 232 - "Web views"
 Cohesion: 0.50
@@ -1288,6 +1306,10 @@ Nodes (3): Comprehensive/Technical Diagrams, Depth Assessment (Do This First), S
 Cohesion: 0.33
 Nodes (4): All SITL instances run on the instructor PC, Consequences, Decisions, Host and SITL run in Docker on the instructor PC; the GCS PC runs only IG and QGC
 
+### Community 269 - "View"
+Cohesion: 0.25
+Nodes (8): View, DownM, EntityId, ForwardM, PitchDeg, RightM, RollDeg, YawDeg
+
 ### Community 270 - "Running PC A in Docker"
 Cohesion: 0.40
 Nodes (5): Build (needs internet), Deliver to an offline PC, Run by hand, Running PC A in Docker, Start the two PCs
@@ -1301,80 +1323,100 @@ Cohesion: 0.50
 Nodes (4): CIGI between the host and the IG, Conventions, Not sent, Packets, in the order sent
 
 ### Community 274 - "IG (Unreal)"
-Cohesion: 0.29
-Nodes (7): Build and run, Decoder tests, First run on a GPU PC, IG (Unreal), Layout, Needs, Weather
+Cohesion: 0.25
+Nodes (8): Build and run, Decoder tests, First run on a GPU PC, IG (Unreal), Layout, Needs, Video to QGC, Weather
 
 ### Community 275 - "GcsRouter"
-Cohesion: 0.11
-Nodes (15): GcsRouter, AutopilotSeen, Camera, FramesDropped, FramesFromSitl, LinkDropped, LocalUdpPort, Params (+7 more)
+Cohesion: 0.14
+Nodes (14): GcsRouter, AutopilotSeen, Camera, FramesDropped, FramesFromSitl, LinkDropped, LocalUdpPort, Params (+6 more)
 
 ### Community 276 - "RuntimeEndpoints.AddRuntime"
 Cohesion: 0.08
-Nodes (14): UavTrainer.Dis, UavTrainer.Dis.Tests, Geodesy, DisEntityKind, GroundVehicle, Person, Uav, DisEntityState (+6 more)
+Nodes (13): UavTrainer.Dis, UavTrainer.Dis.Tests, Geodesy, DisEntityKind, GroundVehicle, Person, Uav, DisEntityState (+5 more)
 
 ### Community 279 - "Entity"
 Cohesion: 0.14
 Nodes (14): Entity, AltitudeMslM, HeadingDeg, Id, LatitudeDeg, LongitudeDeg, PitchDeg, RollDeg (+6 more)
 
 ### Community 280 - "List"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (5): CreateClassRequest, ApiTests, InjectRequest, CollectingDis, ApiTests
 
 ### Community 281 - "CigiDecoderTests.cpp"
-Cohesion: 0.33
-Nodes (9): Bytes, Decode(), DecodesTheHostsFrame(), GateDropsLateAndRepeatedFrames(), main(), RejectsEveryTruncation(), RejectsWhatIsNotOurs(), SkipsUnknownPackets() (+1 more)
+Cohesion: 0.22
+Nodes (11): FogDensity(), From(), Bytes, Decode(), DecodesTheHostsFrame(), GateDropsLateAndRepeatedFrames(), main(), RejectsEveryTruncation() (+3 more)
 
 ### Community 282 - "UavTrainer.Runtime"
-Cohesion: 0.23
+Cohesion: 0.29
 Nodes (4): UavTrainer.Runtime, UavTrainer.Lessons, UavTrainer.Runtime.Tests, LiveFeedTests
 
 ### Community 283 - "UavTrainerIgTarget"
 Cohesion: 0.18
 Nodes (3): UavTrainerIgTarget, UavTrainerIg, UavTrainerIgEditorTarget
 
-### Community 284 - "Tile"
-Cohesion: 0.19
-Nodes (3): Crc, MavlinkWriter, Tile
-
-### Community 285 - "GcsConfig"
-Cohesion: 0.29
-Nodes (4): GcsConfig, HostPort, SparePort, HomePosition
+### Community 285 - "s1_gimbal.py"
+Cohesion: 0.36
+Nodes (4): main(), attitude(), settled_attitude(), quat_to_euler_deg()
 
 ### Community 286 - "make_weather_materials.py"
 Cohesion: 0.33
 Nodes (9): custom_input(), connect(), custom(), make_clouds(), make_rain(), new_material(), output(), parameter() (+1 more)
 
+### Community 287 - "SITL GCS"
+Cohesion: 0.25
+Nodes (8): Gotchas found in the day 1 spikes, Malfunction mapping (`host/UavTrainer.Runtime/SitlEffects.cs`), MAVLink router (`host/UavTrainer.Mavlink`), Parameter reference (verified in this build), Run a GCS, SITL GCS, Spikes, Windows, Linux and Docker
+
 ### Community 288 - "Scene"
-Cohesion: 0.18
-Nodes (9): FogDensity(), From(), Scene, bClouds, CloudBottomKm, CloudCoverage, CloudHeightKm, FogDensity (+1 more)
+Cohesion: 0.25
+Nodes (7): Scene, bClouds, CloudBottomKm, CloudCoverage, CloudHeightKm, FogDensity, Rain
 
-### Community 292 - "Celestial"
+### Community 292 - "MalfunctionKind"
 Cohesion: 0.29
-Nodes (6): Celestial, Day, Hour, Minute, Month, Year
+Nodes (7): MalfunctionKind, CameraFailure, DatalinkLoss, GpsLoss, LowBattery, PusherFailure, VtolMotorFailure
 
-### Community 298 - "Column views"
-Cohesion: 0.21
-Nodes (8): Best practices, Column views, Platform considerations, Related guidelines, Best practices, Outline views, Platform considerations, Related guidelines
+### Community 293 - "Collaboration and sharing"
+Cohesion: 0.33
+Nodes (5): Best practices, Change log, Collaboration and sharing, Platform considerations, Related guidelines
+
+### Community 294 - "Activity views"
+Cohesion: 0.40
+Nodes (5): Activity views, Best practices, Platform considerations, Related guidelines, Share and action extensions
+
+### Community 295 - "Modality"
+Cohesion: 0.40
+Nodes (5): Best practices, Change log, Modality, Platform considerations, Related guidelines
+
+### Community 296 - "path-controls.md"
+Cohesion: 0.40
+Nodes (4): Best practices, Path controls, Platform considerations, Related guidelines
+
+### Community 297 - "Dock menus"
+Cohesion: 0.50
+Nodes (4): Best practices, Dock menus, Platform considerations, Related guidelines
+
+### Community 298 - "Home Screen quick actions"
+Cohesion: 0.50
+Nodes (4): Best practices, Home Screen quick actions, Platform considerations, Related guidelines
 
 ## Knowledge Gaps
-- **247 isolated node(s):** `TilesUrl`, `CigiPort`, `ImageryMinZoom`, `ImageryMaxZoom`, `OriginLatitudeDeg` (+242 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1870 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **31 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **268 isolated node(s):** `ActiveMalfunctions`, `ClassId`, `Clock`, `Events`, `Lesson` (+263 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1926 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **34 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `SITL GCS` connect `GcsTelemetry` to `tasks.md`?**
-  _High betweenness centrality (0.044) - this node is a cross-community bridge._
+- **Why does `SITL GCS` connect `SITL GCS` to `tasks.md`?**
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
 - **Are the 18 inferred relationships involving `ClassRuntime` (e.g. with `ClassRegistry.StartAsync()` and `CgfTests.Class_moves_entities_records_them_and_publishes_them_to_dis()`) actually correct?**
   _`ClassRuntime` has 18 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `TilesUrl`, `CigiPort`, `ImageryMinZoom` to the rest of the system?**
-  _247 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `ActiveMalfunctions`, `ClassId`, `Clock` to the rest of the system?**
+  _268 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `pull-hig.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.06603346901854365 - nodes in this community are weakly interconnected._
-- **Why does `MAVLink router (`host/UavTrainer.Mavlink`)` connect `GcsTelemetry` to `GcsRouter`, `PayloadCamera`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+- **Why does `MAVLink router (`host/UavTrainer.Mavlink`)` connect `SITL GCS` to `GcsRouter`, `PayloadCamera`, `GcsTelemetry`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Should `Task` be split into smaller, more focused modules?**
-  _Cohesion score 0.13535353535353536 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.11818181818181818 - nodes in this community are weakly interconnected._
 - **Why does `IG (Unreal)` connect `IG (Unreal)` to `tasks.md`?**
-  _High betweenness centrality (0.039) - this node is a cross-community bridge._
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._

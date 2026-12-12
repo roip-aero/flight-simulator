@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "IgWeather.h"
+#include "VideoStreamer.h"
 #include "IgGameMode.generated.h"
 
 class ACameraActor;
@@ -26,6 +27,7 @@ class AIgGameMode : public AGameModeBase
 public:
 	AIgGameMode();
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
 
 private:
@@ -38,11 +40,21 @@ private:
 	void UpdateWeather(const IgWeather::Scene& Weather);
 	void UpdatePostProcess();
 	void UpdateSun(const Cigi::Celestial& Time);
+	void StartVideo();
+	void CaptureFrame();
 
 	UPROPERTY(Config)
 	FString TilesUrl = TEXT("http://localhost:5080/tiles");
 	UPROPERTY(Config)
 	int32 CigiPort = 8004;
+	/** Where QGC listens. Empty turns the video off. */
+	UPROPERTY(Config)
+	FString VideoUrl = TEXT("rtp://127.0.0.1:5600");
+	UPROPERTY(Config)
+	FString FfmpegPath = TEXT("ffmpeg");
+	/** FFmpeg's encoder and its options */
+	UPROPERTY(Config)
+	FString VideoEncoder;
 	UPROPERTY(Config)
 	int32 ImageryMinZoom = 10;
 	UPROPERTY(Config)
@@ -78,4 +90,9 @@ private:
 	Cigi::Sensor ShownSensor = Cigi::Sensor::Daylight;
 	bool bShownFailed = false;
 	IgWeather::Scene ShownWeather;
+
+	TUniquePtr<FVideoStreamer> Video;
+	TArray<FColor> Pixels;
+	double NextCaptureAt = 0;
+	FDelegateHandle DrawnHandle;
 };

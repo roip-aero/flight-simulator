@@ -8,6 +8,7 @@ Renders the **Payload** view of one GCS: Marana from the host's tiles, with the 
 
 - Unreal Engine 5.8 and [Cesium for Unreal](https://cesium.com/platform/cesium-for-unreal/) 2.32 installed into it
 - Visual Studio with the *Game development with C++* workload
+- [FFmpeg](https://ffmpeg.org/) with NVENC on the PATH, for the video to QGC
 - A host with tiles (`terrain/out`) reachable on TCP 5080
 
 ## Build and run
@@ -24,7 +25,7 @@ IR, clouds and rain need materials that are not in git yet. Make them once, then
 & "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\ig\UavTrainerIg.uproject" -run=pythonscript -script="$PWD\ig\Scripts\make_weather_materials.py"
 ```
 
-Settings are in `Config/DefaultGame.ini`. `-TilesUrl=http://<PC A>:5080/tiles` and `-CigiPort=8004` override them on the command line; `demo/start-gcs-pc.ps1` passes the first one.
+Settings are in `Config/DefaultGame.ini`. `-TilesUrl=http://<PC A>:5080/tiles` and `-CigiPort=8004` (also `-VideoUrl=`, `-VideoEncoder="…"` and `-FfmpegPath=`) override them on the command line; `demo/start-gcs-pc.ps1` passes the first one.
 
 On the host, set `Gcs:Ig:1` (or `IG_IP` for Docker) to this PC's address, and start a class.
 
@@ -35,11 +36,28 @@ On the host, set `Gcs:Ig:1` (or `IG_IP` for Docker) to this PC's address, and st
 | `Source/UavTrainerIg/Cigi/CigiDecoder.*` | Datagram → `Cigi::Message`. No Unreal types |
 | `Source/UavTrainerIg/Cigi/CigiReceiver.*` | UDP socket; keeps the newest message |
 | `Source/UavTrainerIg/IgGameMode.*` | Builds the scene, moves entities, camera (with zoom, IR and failure), sun and weather |
+| `Source/UavTrainerIg/VideoStreamer.*` | Finished frames → FFmpeg → RTP to QGC |
 | `Source/UavTrainerIg/IgWeather.h` | CIGI weather → fog density, cloud layer, rain. No Unreal types |
 | `Source/UavTrainerIg/IgEntity.*` | A UAV, vehicle or person: a box until T5 brings models |
 | `Scripts/make_infrared_material.py` | Makes the IR post-process material |
 | `Scripts/make_weather_materials.py` | Makes the cloud and rain materials |
 | `tests/` | Decoder tests |
+
+## Video to QGC
+
+The IG reads back each finished frame, 30 times a second, and pipes it to an FFmpeg process that encodes H.264 with NVENC and sends it as RTP to QGC on the same PC (UDP 5600). It is the IG's own picture and not a recording of the screen, so QGC may cover the IG's window. Do not minimize it: Unreal stops drawing. In the editor, turn off *Editor Preferences → Use Less CPU when in Background*.
+
+QGC picks this video by itself (see [sitl/README.md](../sitl/README.md)). Turn on **Low Latency Mode** in QGC's video settings: by its own description that saves about 200 ms.
+
+To try QGC and FFmpeg without Unreal, send a test picture with a running clock:
+
+```powershell
+ffmpeg -re -f lavfi -i testsrc2=size=1280x720:rate=30 -pix_fmt yuv420p -c:v libx264 -preset ultrafast -tune zerolatency -g 15 -bsf:v dump_extra=freq=keyframe -payload_type 96 -f rtp "rtp://127.0.0.1:5600?pkt_size=1200"
+```
+
+The FFmpeg half is tested with FFmpeg 9.1: the IG's own command, with libx264 in place of NVENC, gives a steady 30 fps from 12, 30 or 55 fps input, its delay does not build up, and a frame has left FFmpeg about 20 ms after going in. Capturing in Unreal, NVENC and QGC are not tested.
+
+**Latency:** put the IG's window and QGC side by side, film both at 120 fps or more while something moves quickly, and count the frames between them. Write the result here and in [tasks.md](../docs/tasks.md).
 
 ## Weather
 
@@ -75,4 +93,5 @@ g++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined ig/tests/CigiD
 10. It also works as a packaged build, not just in the editor.
 11. Fog added live is grey or white, not black, and at 2000 m visibility things 2 km away are barely visible.
 12. Clouds appear at the lesson's base, and more cover means more cloud. Rain falls down the picture, in IR too.
-13. Injecting "Camera failure" turns the picture fully black, in EO, IR and rain, while the video keeps running. Clearing it brings back the same sensor and weather. The black is a camera fade on the viewport, so check that it also reaches the video QGC gets (G2).
+13. Injecting "Camera failure" turns the picture fully black, in EO, IR and rain, while the video keeps running. Clearing it brings back the same sensor and weather. QGC shows the black too.
+14. QGC shows the video, also when it covers the IG's window, and again after QGC is restarted. Measure the latency (above) and the IG's frame rate with and without `-VideoUrl=`.

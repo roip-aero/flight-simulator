@@ -19,7 +19,7 @@ Workstreams map to people:
 | T1 | Spike: DEM → quantized-mesh (`ctb-tile -f Mesh` via the tum-gis docker image, or `quantized-mesh-encoder`), imagery → TMS/XYZ tiles (GDAL). Serve locally. | T | 1 | CesiumJS shows Marana terrain + imagery from local tiles |
 | G0 | UE 5.8 project in `ig/` + Cesium for Unreal 2.32, loading T1's local terrain and imagery (no ion). **Written, not compiled:** see [ig/README.md](../ig/README.md); needs a GPU PC. | G | 1 | Unreal shows Marana from local tiles (needs T1; start with a small test tile) |
 | G1 | Spike: SimBlocks CIGI-Unreal plugin, timeboxed to 1 day. | G | 1 | Go/no-go decision recorded in ADR 0002 |
-| G2 | Spike: render target → NVENC/FFmpeg H.264 → RTP/UDP → QGC video widget on port 5600. Measure latency. | G | 1 | Unreal view visible inside QGC |
+| G2 | Spike: render target → NVENC/FFmpeg H.264 → RTP/UDP → QGC video widget on port 5600. Measure latency. **Written, not compiled:** frames are read back and piped to FFmpeg/NVENC ([ig/README.md](../ig/README.md)); latency is not measured. | G | 1 | Unreal view visible inside QGC |
 | U0 | Scaffold `instructor/` (React + Vite + CesiumJS, offline assets) and the `host/` ASP.NET Core skeleton serving it. | U | 1 | Host serves the app; CesiumJS globe loads with no network. **Done.** |
 
 **Checkpoint, end of day 2:** all spikes are resolved, and any fallbacks are chosen and written into the spec.
@@ -33,7 +33,7 @@ Workstreams map to people:
 | S5 | Fixed GCS-failsafe seat params: datalink loss → RTL → VTOL land at home. **Done in `sitl/params/gcs.parm`.** | S | 0.5 | S0 |
 | S5b | SITL terrain: generate SITL terrain data from the same 3DEP DEM so AGL and collisions match the IG. **Done:** `terrain/build_sitl_terrain.sh` (see [sitl/README.md](../sitl/README.md)); checked within 0.5 m of the DEM. | S | 1 | T2 |
 | G3 | CIGI receiver in Unreal (custom subset or SimBlocks per G1): Entity Control (ownship + CGF), View Control (payload cam on gimbal), IG Control (freeze). **Decoder done and tested** against the host's encoder; the Unreal part is written but not compiled ([ig/README.md](../ig/README.md)). | G | 2 | G0, G1 |
-| G4 | Payload camera: FOV/zoom, gimbal mount on the ownship entity, streaming via G2. **Zoom done in the host** (QGC → host → CIGI, see [sitl/README.md](../sitl/README.md)), not yet tried with a real QGC; the IG side is written but not compiled. Streaming waits for G2. | G | 1 | G2, G3 |
+| G4 | Payload camera: FOV/zoom, gimbal mount on the ownship entity, streaming via G2. **Zoom done in the host** (QGC → host → CIGI, see [sitl/README.md](../sitl/README.md)), not yet tried with a real QGC; the IG side is written but not compiled. Streaming is written with G2. | G | 1 | G2, G3 |
 | T2 | Bake the full 30×30 km tileset; share one tile server between the IG and CesiumJS. | T | 1 | T1 |
 | T3 | DIS publisher interface + OpenDisNet implementation (Entity State PDUs for UAVs and CGF). | T | 1 | — |
 | U1 | Domain model + SQLite (Lesson, Class, Seat, Malfunction, Weather, CGF Entity) + REST CRUD + JSON import/export. | U | 1.5 | U0 |

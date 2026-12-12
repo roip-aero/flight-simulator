@@ -44,7 +44,10 @@ else { throw 'QGroundControl not found. Install it, or pass -QgcPath <path to QG
 if ($IgPath) {
     if (-not (Test-Path $IgPath)) { throw "IG not found at $IgPath." }
     if (-not $SkipFirewall) { Set-InboundRule 'UAV Trainer - IG (UDP 8004)' UDP 8004 $InstructorPcIp }
-    Start-Process $IgPath -WorkingDirectory (Split-Path $IgPath -Parent) -ArgumentList "-TilesUrl=http://${InstructorPcIp}:5080/tiles"
+    if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Write-Warning 'FFmpeg is not on the PATH, so QGroundControl will get no video (see ig/README.md).' }
+    # 1280x720 is the size of the video. The window may be covered by QGroundControl, but not minimized.
+    Start-Process $IgPath -WorkingDirectory (Split-Path $IgPath -Parent) -ArgumentList "-TilesUrl=http://${InstructorPcIp}:5080/tiles",
+        '-windowed', '-ResX=1280', '-ResY=720', '-ForceRes'
     Write-Host 'Started the IG.'
 }
 else { Write-Host 'No IG configured (-IgPath); QGroundControl only.' }

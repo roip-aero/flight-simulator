@@ -10,6 +10,7 @@
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "Engine/ExponentialHeightFog.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "IgEntity.h"
@@ -17,6 +18,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "UnrealClient.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogIg, Log, All);
 
@@ -32,10 +34,21 @@ void AIgGameMode::BeginPlay()
 	Super::BeginPlay();
 	FParse::Value(FCommandLine::Get(), TEXT("TilesUrl="), TilesUrl);
 	FParse::Value(FCommandLine::Get(), TEXT("CigiPort="), CigiPort);
+	FParse::Value(FCommandLine::Get(), TEXT("VideoUrl="), VideoUrl);
+	FParse::Value(FCommandLine::Get(), TEXT("VideoEncoder="), VideoEncoder);
+	FParse::Value(FCommandLine::Get(), TEXT("FfmpegPath="), FfmpegPath);
 	TilesUrl.RemoveFromEnd(TEXT("/"));
 
 	BuildScene();
 	Receiver.Open(CigiPort);
+	StartVideo();
+}
+
+void AIgGameMode::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport()) Viewport->OnDrawn().Remove(DrawnHandle);
+	Video.Reset();
+	Super::EndPlay(Reason);
 }
 
 void AIgGameMode::BuildScene()
@@ -227,4 +240,25 @@ void AIgGameMode::UpdateSun(const Cigi::Celestial& Time)
 	Sky->Month = Time.Month;
 	Sky->Year = Time.Year;
 	Sky->UpdateSun();
+}
+
+void AIgGameMode::StartVideo()
+{
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	if (VideoUrl.IsEmpty() || !Viewport) return;
+	Video = MakeUnique<FVideoStreamer>(FfmpegPath, VideoEncoder, VideoUrl);
+	DrawnHandle = Viewport->OnDrawn().AddUObject(this, &AIgGameMode::CaptureFrame);
+}
+
+/** Hands the finished picture, with IR, weather and camera failure in it, to the streamer 30 times a second. */
+void AIgGameMode::CaptureFrame()
+{
+	const double Now = FPlatformTime::Seconds();
+	if (Now < NextCaptureAt) return;
+	NextCaptureAt = FMath::Max(NextCaptureAt + 1.0 / 30, Now);
+
+	// ReadPixels waits for the GPU to finish the frame. That is simple and adds no delay to the video, but it costs frame
+	// rate; if that hurts, read back through FRHIGPUTextureReadback, which is one or two frames later.
+	FViewport* Screen = GetWorld()->GetGameViewport()->Viewport;
+	if (Screen && Screen->ReadPixels(Pixels)) Video->Send(Pixels, Screen->GetSizeXY());
 }
