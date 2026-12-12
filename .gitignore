@@ -30,3 +30,7 @@ terrain/out/
 
 # Local Claude settings
 .claude/settings.local.json
+
+# Two-PC start scripts: the other PC's address
+.env
+demo/gcs-pc.config

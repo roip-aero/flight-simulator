@@ -16,13 +16,22 @@ On the connected PC:
 docker save -o uavtrainer.tar uavtrainer-host
 ```
 
-Copy `uavtrainer.tar`, `compose.yaml`, `lessons/` (the demo lesson, to import) and `terrain/out/` to PC A, keeping `terrain/out` next to `compose.yaml`. Then on PC A:
+Copy `uavtrainer.tar`, `compose.yaml`, `demo/`, `lessons/` (the demo lesson, to import) and `terrain/out/` to PC A, keeping the folders next to `compose.yaml`. The start script below loads the image on first run.
 
-```powershell
-docker load -i uavtrainer.tar
-```
+To PC B copy only `demo/`.
 
-## Run
+## Start the two PCs
+
+Both PCs must be on the same network. Find each PC's IPv4 address with `ipconfig`.
+
+1. **PC A (instructor):** double-click `demo\start-instructor-pc.cmd`. It asks for PC B's address once (saved as `QGC_IP` in `.env`), allows TCP 5080 from PC B, starts Docker Desktop and the stack, and opens the instructor app.
+2. **PC B (GCS):** install QGroundControl, then double-click `demo\start-gcs-pc.cmd`. It asks for PC A's address once (saved in `demo\gcs-pc.config`), allows UDP 14550–14552 from PC A and starts QGroundControl. Once the IG is built, pass it once with `-IgPath <exe>`.
+
+Windows asks for administrator rights the first time, to add the firewall rule. To change a saved address, pass `-GcsPcIp` (PC A) or `-InstructorPcIp` (PC B).
+
+If QGC never connects, look in Windows Defender Firewall on PC B for a rule that *blocks* QGroundControl (left by dismissing its first-run prompt): a block rule wins over the script's allow rule. On PC A, check the same for Docker Desktop.
+
+## Run by hand
 
 Set `QGC_IP` to the GCS PC's address, then start. It must be numbers: a host name is ignored and the host falls back to its own loopback.
 
