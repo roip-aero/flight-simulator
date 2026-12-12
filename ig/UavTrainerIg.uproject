@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.8",
+	"Category": "",
+	"Description": "UAV Trainer image generator: renders the payload view of one GCS.",
+	"Modules": [
+		{
+			"Name": "UavTrainerIg",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "CesiumForUnreal",
+			"Enabled": true
+		}
+	],
+	"TargetPlatforms": [ "Windows" ]
+}

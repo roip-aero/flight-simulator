@@ -22,4 +22,8 @@
     <ProjectReference Include="..\UavTrainer.Cigi\UavTrainer.Cigi.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\..\ig\tests\class-frame.bin" Link="class-frame.bin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

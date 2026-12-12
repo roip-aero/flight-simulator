@@ -17,7 +17,7 @@ Workstreams map to people:
 | S2 | Spike: confirm `SIM_*` names in pinned build (`SIM_GPS1_ENABLE` vs `SIM_GPS_DISABLE`, `SIM_ENGINE_FAIL` bits for pusher and each VTOL motor, battery, wind). | S | 0.5 | Malfunction table in spec updated with exact names/values |
 | T0 | Download Marana data: NAIP 2023 RGB (0.3 m) + 3DEP 1 m DEM for the box. Store outside git; script the download in `terrain/`. | T | 1 | Raw data on a shared drive, scripted |
 | T1 | Spike: DEM → quantized-mesh (`ctb-tile -f Mesh` via the tum-gis docker image, or `quantized-mesh-encoder`), imagery → TMS/XYZ tiles (GDAL). Serve locally. | T | 1 | CesiumJS shows Marana terrain + imagery from local tiles |
-| G0 | UE 5.8 project in `ig/` + Cesium for Unreal 2.32, loading T1's local terrain and imagery (no ion). | G | 1 | Unreal shows Marana from local tiles (needs T1; start with a small test tile) |
+| G0 | UE 5.8 project in `ig/` + Cesium for Unreal 2.32, loading T1's local terrain and imagery (no ion). **Written, not compiled:** see [ig/README.md](../ig/README.md); needs a GPU PC. | G | 1 | Unreal shows Marana from local tiles (needs T1; start with a small test tile) |
 | G1 | Spike: SimBlocks CIGI-Unreal plugin, timeboxed to 1 day. | G | 1 | Go/no-go decision recorded in ADR 0002 |
 | G2 | Spike: render target → NVENC/FFmpeg H.264 → RTP/UDP → QGC video widget on port 5600. Measure latency. | G | 1 | Unreal view visible inside QGC |
 | U0 | Scaffold `instructor/` (React + Vite + CesiumJS, offline assets) and the `host/` ASP.NET Core skeleton serving it. | U | 1 | Host serves the app; CesiumJS globe loads with no network. **Done.** |
@@ -32,7 +32,7 @@ Workstreams map to people:
 | S4 | MAVLink router per seat: SITL ↔ host ↔ QGC (UDP). Parses position, attitude, gimbal and mode. Includes a drop-packets switch for datalink loss. | S | 2 | S3 |
 | S5 | Fixed GCS-failsafe seat params: datalink loss → RTL → VTOL land at home. **Done in `sitl/params/gcs.parm`.** | S | 0.5 | S0 |
 | S5b | SITL terrain: generate SITL terrain data from the same 3DEP DEM so AGL and collisions match the IG. **Done:** `terrain/build_sitl_terrain.sh` (see [sitl/README.md](../sitl/README.md)); checked within 0.5 m of the DEM. | S | 1 | T2 |
-| G3 | CIGI receiver in Unreal (custom subset or SimBlocks per G1): Entity Control (ownship + CGF), View Control (payload cam on gimbal), IG Control (freeze). | G | 2 | G0, G1 |
+| G3 | CIGI receiver in Unreal (custom subset or SimBlocks per G1): Entity Control (ownship + CGF), View Control (payload cam on gimbal), IG Control (freeze). **Decoder done and tested** against the host's encoder; the Unreal part is written but not compiled ([ig/README.md](../ig/README.md)). | G | 2 | G0, G1 |
 | G4 | Payload camera: FOV/zoom, gimbal mount on the ownship entity, streaming via G2. | G | 1 | G2, G3 |
 | T2 | Bake the full 30×30 km tileset; share one tile server between the IG and CesiumJS. | T | 1 | T1 |
 | T3 | DIS publisher interface + OpenDisNet implementation (Entity State PDUs for UAVs and CGF). | T | 1 | — |
@@ -44,7 +44,7 @@ Workstreams map to people:
 | ID | Task | Who | Est | needs |
 |---|---|---|---|---|
 | S6 | Class runtime: start a lesson as a Class with N GCS, a scheduler for timed malfunctions, live inject/clear, pause/freeze, reposition. | S | 2 | S4, U1 |
-| S7 | CIGI sender in the host: per seat, ownship + gimbal + CGF entities + weather/time of day → that seat's IG. | S | 1 | S4, G3. **Host side done** ([cigi.md](cigi.md)): sent when `Gcs:Ig:{n}` is set; not yet read by any IG (G3). |
+| S7 | CIGI sender in the host: per seat, ownship + gimbal + CGF entities + weather/time of day → that seat's IG. | S | 1 | S4, G3. **Host side done** ([cigi.md](cigi.md)): sent when `Gcs:Ig:{n}` is set; the IG's decoder reads it (G3), not yet tried in Unreal. |
 | S8 | Malfunction + weather mapping: `SIM_*` PARAM_SET per seat, wind applied class-wide, camera failure via CIGI, datalink via router. | S | 1 | S2, S6 |
 | G5 | Weather in the IG: clouds/ceiling, fog/visibility, rain (Niagara), time of day, all driven by CIGI. | G | 1.5 | G3 |
 | G6 | IR mode: post-process white-hot/black-hot palette, hot-object stencil on vehicles and people, toggled by CIGI. | G | 1 | G4 |

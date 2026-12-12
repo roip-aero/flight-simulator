@@ -1,0 +1,60 @@
+#pragma once
+
+#include "Cigi/CigiReceiver.h"
+#include "CoreMinimal.h"
+#include "GameFramework/GameModeBase.h"
+#include "IgGameMode.generated.h"
+
+class ACameraActor;
+class ACesiumGeoreference;
+class ACesiumSunSky;
+class AIgEntity;
+
+/**
+ * The whole IG: builds the Marana scene from the host's tiles, then follows the host's CIGI messages.
+ * Settings are in Config/DefaultGame.ini and can be overridden on the command line.
+ */
+UCLASS(Config = Game)
+class AIgGameMode : public AGameModeBase
+{
+	GENERATED_BODY()
+
+public:
+	AIgGameMode();
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+
+private:
+	void BuildScene();
+	void Apply(const Cigi::Message& Message);
+	void UpdateEntities(const Cigi::Message& Message);
+	void UpdateCamera(const Cigi::Message& Message);
+	void UpdateSun(const Cigi::Celestial& Time);
+
+	UPROPERTY(Config)
+	FString TilesUrl = TEXT("http://localhost:5080/tiles");
+	UPROPERTY(Config)
+	int32 CigiPort = 8004;
+	UPROPERTY(Config)
+	int32 ImageryMinZoom = 10;
+	UPROPERTY(Config)
+	int32 ImageryMaxZoom = 18;
+	UPROPERTY(Config)
+	double OriginLatitudeDeg = 32.4113;
+	UPROPERTY(Config)
+	double OriginLongitudeDeg = -111.2183;
+	UPROPERTY(Config)
+	double OriginAltitudeMslM = 616;
+
+	UPROPERTY()
+	TObjectPtr<ACesiumGeoreference> Georeference;
+	UPROPERTY()
+	TObjectPtr<ACesiumSunSky> Sky;
+	UPROPERTY()
+	TObjectPtr<ACameraActor> PayloadCamera;
+	UPROPERTY()
+	TMap<int32, TObjectPtr<AIgEntity>> Entities;
+
+	FCigiReceiver Receiver;
+	int32 OwnEntityId = 0;
+};

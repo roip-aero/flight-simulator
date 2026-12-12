@@ -1,0 +1,56 @@
+# IG (Unreal)
+
+Renders the **Payload** view of one GCS: Marana from the host's tiles, with the camera, UAVs and CGF entities placed by the host's [CIGI messages](../docs/cigi.md).
+
+**Not yet compiled or run.** It was written on a PC without Unreal. The CIGI decoder is tested (below); everything that uses the engine was only checked against the Cesium for Unreal 2.32 source. The first job on a GPU PC is the checklist at the end.
+
+## Needs
+
+- Unreal Engine 5.8 and [Cesium for Unreal](https://cesium.com/platform/cesium-for-unreal/) 2.32 installed into it
+- Visual Studio with the *Game development with C++* workload
+- A host with tiles (`terrain/out`) reachable on TCP 5080
+
+## Build and run
+
+Right-click `UavTrainerIg.uproject` → *Generate Visual Studio project files*, build `Development Editor`, open the project and press Play. The level is empty on purpose: `AIgGameMode` builds the scene in C++.
+
+Settings are in `Config/DefaultGame.ini`. `-TilesUrl=http://<PC A>:5080/tiles` and `-CigiPort=8004` override them on the command line; `demo/start-gcs-pc.ps1` passes the first one.
+
+On the host, set `Gcs:Ig:1` (or `IG_IP` for Docker) to this PC's address, and start a class.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `Source/UavTrainerIg/Cigi/CigiDecoder.*` | Datagram → `Cigi::Message`. No Unreal types |
+| `Source/UavTrainerIg/Cigi/CigiReceiver.*` | UDP socket; keeps the newest message |
+| `Source/UavTrainerIg/IgGameMode.*` | Builds the scene, moves entities, camera and sun |
+| `Source/UavTrainerIg/IgEntity.*` | A UAV, vehicle or person: a box until T5 brings models |
+| `tests/` | Decoder tests |
+
+## Decoder tests
+
+Without Unreal, but with Visual Studio's C++ tools and the Windows SDK:
+
+```powershell
+ig\tests\run.ps1
+```
+
+Or with g++ on Linux, from the repository root:
+
+```bash
+g++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined ig/tests/CigiDecoderTests.cpp ig/Source/UavTrainerIg/Cigi/CigiDecoder.cpp -o /tmp/cigi-tests && /tmp/cigi-tests ig/tests/class-frame.bin
+```
+
+`tests/class-frame.bin` comes from the host's encoder, and the host's own tests fail if the encoder stops producing it.
+
+## First run on a GPU PC
+
+1. It compiles, and the log says `Listening for CIGI on UDP 8004`.
+2. Marana's terrain and imagery appear with no class running (G0). The imagery is right way up and lines up with the terrain.
+3. Start "Find the truck": the view jumps to the UAV at the runway, at ground height and not under it.
+4. Heading, pitch and bank go the right way; so does the gimbal from QGC.
+5. The truck stands on the road.
+6. Ending the class removes the entities, and starting another works without restarting the IG.
+7. Positions arrive 20 times a second and are not smoothed. If the video judders, interpolate between the last two messages.
+8. It also works as a packaged build, not just in the editor.

@@ -28,6 +28,17 @@ sitl/run/
 terrain/data/
 terrain/out/
 
+# Unreal build output
+ig/Binaries/
+ig/Build/
+ig/DerivedDataCache/
+ig/Intermediate/
+ig/Saved/
+ig/*.sln
+ig/*.slnx
+ig/.vsconfig
+ig/tests/bin/
+
 # Local Claude settings
 .claude/settings.local.json
 

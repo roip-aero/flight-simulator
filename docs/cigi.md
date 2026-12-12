@@ -1,6 +1,6 @@
 # CIGI between the host and the IG
 
-The host sends a CIGI 3.3 subset ([ADR 0002](adr/0002-custom-minimal-cigi-subset.md)) over UDP, one datagram per IG, 20 times a second. This is what the Unreal receiver (G3) has to read. Layouts follow the `Pack` functions of the [CIGI Class Library](https://github.com/Hadron/cigi-ccl); they have not been checked against the ICD or against another CIGI implementation.
+The host sends a CIGI 3.3 subset ([ADR 0002](adr/0002-custom-minimal-cigi-subset.md)) over UDP, one datagram per IG, 20 times a second. This is what the Unreal receiver (G3) has to read. Layouts follow the `Pack` functions of the [CIGI Class Library](https://github.com/Hadron/cigi-ccl); they have not been checked against the ICD or against another CIGI implementation. Our receiver is in [ig/](../ig/README.md), and both ends are tested on the same datagram, `ig/tests/class-frame.bin`.
 
 Set each IG's address with `Gcs:Ig:{n}` = `ip:port` (in Docker, `IG_IP` in `compose.yaml` sets GCS 1 to port 8004). A GCS without one gets nothing. The host does not wait for Start of Frame and ignores anything the IG sends.
 

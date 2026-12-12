@@ -73,6 +73,29 @@ public class CigiMessageTests
     {
         Assert.Equal([201, 8, 3, 0, 0, 0, 0, 0], Body(m => m.PayloadState(cameraFailed: true, paused: true)));
     }
+
+    /// <summary>
+    /// ig/tests decodes the same file, so the encoder and the IG's decoder cannot drift apart. After a deliberate
+    /// layout change, replace ig/tests/class-frame.bin with the class-frame.actual.bin this leaves in the output folder.
+    /// </summary>
+    [Fact]
+    public void The_ig_test_frame_is_current()
+    {
+        var m = new CigiMessage(7);
+        m.Entity(1, 1, CigiEntityState.Active, 32.4, -111.2, 919, 90, 5, -10);
+        m.Entity(101, 10, CigiEntityState.Active, 32.41, -111.21, 619, 180, 0, 0);
+        m.Entity(102, 12, CigiEntityState.Remove, 32.42, -111.22, 620, 0, 0, 0);
+        m.View(0, 1, 1, -30, 45, forwardM: 0.5, rightM: 0.25, downM: 0.125);
+        m.Celestial(new DateTime(2026, 10, 15, 17, 5, 0, DateTimeKind.Utc));
+        m.Atmosphere(2000, 8, 270);
+        m.Layer(CigiLayer.CloudLayer1, true, 7, 40, 3000, 500, 20000);
+        m.Layer(CigiLayer.Rain, false, 0, 100, 0, 3000, 20000);
+        m.PayloadState(cameraFailed: true, paused: false);
+
+        var actual = m.ToArray();
+        File.WriteAllBytes(Path.Combine(AppContext.BaseDirectory, "class-frame.actual.bin"), actual);
+        Assert.Equal(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "class-frame.bin")), actual);
+    }
 }
 
 public class GimbalAnglesTests

@@ -1,0 +1,138 @@
+#include "IgGameMode.h"
+
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "Cesium3DTileset.h"
+#include "CesiumGeoreference.h"
+#include "CesiumSunSky.h"
+#include "CesiumUrlTemplateRasterOverlay.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "IgEntity.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+
+AIgGameMode::AIgGameMode()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	DefaultPawnClass = nullptr; // nobody walks around in here: the only view is the payload camera
+	HUDClass = nullptr;
+}
+
+void AIgGameMode::BeginPlay()
+{
+	Super::BeginPlay();
+	FParse::Value(FCommandLine::Get(), TEXT("TilesUrl="), TilesUrl);
+	FParse::Value(FCommandLine::Get(), TEXT("CigiPort="), CigiPort);
+	TilesUrl.RemoveFromEnd(TEXT("/"));
+
+	BuildScene();
+	Receiver.Open(CigiPort);
+}
+
+void AIgGameMode::BuildScene()
+{
+	UWorld* World = GetWorld();
+
+	// The tiles carry heights above mean sea level as if they were ellipsoid heights, and so does CIGI, so the two
+	// match without a geoid correction (docs/cigi.md).
+	Georeference = ACesiumGeoreference::GetDefaultGeoreference(World);
+	Georeference->SetOriginLongitudeLatitudeHeight(FVector(OriginLongitudeDeg, OriginLatitudeDeg, OriginAltitudeMslM));
+
+	ACesium3DTileset* Terrain = World->SpawnActor<ACesium3DTileset>();
+	Terrain->SetCreatePhysicsMeshes(false); // nothing collides here, SITL does the flying
+	Terrain->SetTilesetSource(ETilesetSource::FromUrl);
+	Terrain->SetUrl(TilesUrl + TEXT("/terrain/layer.json"));
+
+	UCesiumUrlTemplateRasterOverlay* Imagery = NewObject<UCesiumUrlTemplateRasterOverlay>(Terrain);
+	// Cesium counts {y} from the south; our tiles are XYZ, counted from the north.
+	Imagery->TemplateUrl = TilesUrl + TEXT("/imagery/{z}/{x}/{reverseY}.png");
+	Imagery->MinimumLevel = ImageryMinZoom;
+	Imagery->MaximumLevel = ImageryMaxZoom;
+	Terrain->AddInstanceComponent(Imagery);
+	Imagery->RegisterComponent();
+
+	Sky = World->SpawnActor<ACesiumSunSky>();
+	Sky->TimeZone = 0; // CIGI time is UTC
+	Sky->UseDaylightSavingTime = false;
+
+	// Until the host sends a view: 300 m above the runway, looking north and down.
+	PayloadCamera = World->SpawnActor<ACameraActor>(FVector(0, 0, 30000), FRotator(-30, -90, 0));
+	PayloadCamera->GetCameraComponent()->bConstrainAspectRatio = false;
+}
+
+void AIgGameMode::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (Player && PayloadCamera && Player->GetViewTarget() != PayloadCamera.Get()) Player->SetViewTarget(PayloadCamera);
+
+	Cigi::Message Message;
+	if (Receiver.ReceiveNewest(Message)) Apply(Message);
+}
+
+void AIgGameMode::Apply(const Cigi::Message& Message)
+{
+	UpdateEntities(Message);
+	UpdateCamera(Message);
+	if (Message.Time) UpdateSun(*Message.Time);
+	// Pause needs nothing: the host keeps sending the same positions, and nothing here moves by itself.
+	// Clouds, fog and rain are G5; camera failure is G7.
+}
+
+void AIgGameMode::UpdateEntities(const Cigi::Message& Message)
+{
+	TSet<int32> Listed;
+	for (const Cigi::Entity& E : Message.Entities)
+	{
+		Listed.Add(E.Id);
+		TObjectPtr<AIgEntity>& Actor = Entities.FindOrAdd(E.Id);
+		if (!Actor) Actor = GetWorld()->SpawnActor<AIgEntity>();
+		Actor->SetType(E.Type); // an id can be another kind of entity in the next class
+
+		const FVector Location = Georeference->TransformLongitudeLatitudeHeightPositionToUnreal(
+			FVector(E.LongitudeDeg, E.LatitudeDeg, E.AltitudeMslM));
+		// East-South-Up: yaw 0 is east, so north (heading 0) is yaw -90.
+		const FRotator Rotation = Georeference->TransformEastSouthUpRotatorToUnreal(
+			FRotator(E.PitchDeg, E.HeadingDeg - 90, E.RollDeg), Location);
+		Actor->SetActorLocationAndRotation(Location, Rotation);
+	}
+
+	for (auto It = Entities.CreateIterator(); It; ++It)
+	{
+		if (Listed.Contains(It.Key())) continue;
+		It.Value()->Destroy(); // the camera, if it was on this one, stays where it was
+		It.RemoveCurrent();
+	}
+}
+
+void AIgGameMode::UpdateCamera(const Cigi::Message& Message)
+{
+	if (!Message.Payload) return;
+	const Cigi::View& View = *Message.Payload;
+	const TObjectPtr<AIgEntity>* Carrier = Entities.Find(View.EntityId);
+	if (!Carrier) return;
+
+	if (OwnEntityId != View.EntityId)
+	{
+		if (const TObjectPtr<AIgEntity>* Previous = Entities.Find(OwnEntityId)) (*Previous)->SetActorHiddenInGame(false);
+		OwnEntityId = View.EntityId;
+	}
+	(*Carrier)->SetActorHiddenInGame(true); // the payload does not see its own aircraft
+
+	const FTransform OnBody(FRotator(View.PitchDeg, View.YawDeg, View.RollDeg),
+	                        FVector(View.ForwardM, View.RightM, -View.DownM) * 100);
+	PayloadCamera->SetActorTransform(OnBody * (*Carrier)->GetActorTransform());
+}
+
+void AIgGameMode::UpdateSun(const Cigi::Celestial& Time)
+{
+	const double Hours = Time.Hour + Time.Minute / 60.0;
+	if (Sky->SolarTime == Hours && Sky->Day == Time.Day && Sky->Month == Time.Month && Sky->Year == Time.Year) return;
+	Sky->SolarTime = Hours;
+	Sky->Day = Time.Day;
+	Sky->Month = Time.Month;
+	Sky->Year = Time.Year;
+	Sky->UpdateSun();
+}

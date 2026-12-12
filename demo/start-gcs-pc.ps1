@@ -40,10 +40,11 @@ if (Get-Process QGroundControl -ErrorAction SilentlyContinue) { Write-Host 'QGro
 elseif ($QgcPath -and (Test-Path $QgcPath)) { Start-Process $QgcPath; Write-Host 'Started QGroundControl.' }
 else { throw 'QGroundControl not found. Install it, or pass -QgcPath <path to QGroundControl.exe>.' }
 
-# 4. The IG
+# 4. The IG: the host sends it CIGI on 8004 (IG_IP on PC A), and it reads the terrain from the host
 if ($IgPath) {
     if (-not (Test-Path $IgPath)) { throw "IG not found at $IgPath." }
-    Start-Process $IgPath -WorkingDirectory (Split-Path $IgPath -Parent)
+    if (-not $SkipFirewall) { Set-InboundRule 'UAV Trainer - IG (UDP 8004)' UDP 8004 $InstructorPcIp }
+    Start-Process $IgPath -WorkingDirectory (Split-Path $IgPath -Parent) -ArgumentList "-TilesUrl=http://${InstructorPcIp}:5080/tiles"
     Write-Host 'Started the IG.'
 }
 else { Write-Host 'No IG configured (-IgPath); QGroundControl only.' }
