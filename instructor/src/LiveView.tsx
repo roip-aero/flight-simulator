@@ -119,7 +119,7 @@ export default function LiveView({ health, classId, onEnded }: Props) {
           lat: t.latitudeDeg,
           lon: t.longitudeDeg,
           altM: t.altitudeMslM,
-          text: `GCS ${g.gcsNumber}`,
+          text: `UAV ${g.gcsNumber}`,
           color: gcsColor(g.gcsNumber),
           size: 14,
           stack: g.gcsNumber - 1,
@@ -278,7 +278,7 @@ function GcsPanel(props: {
       status={{ armed: t.armed, mode: t.customMode, linkDropped }}
       alert={linkDropped || props.active.length > 0}
       action={
-        <button type="button" disabled={!positioned} aria-label={`Center map on GCS ${gcsNumber}`} onClick={props.onFind}>
+        <button type="button" disabled={!positioned} aria-label={`Center map on UAV ${gcsNumber}`} onClick={props.onFind}>
           Center Map
         </button>
       }

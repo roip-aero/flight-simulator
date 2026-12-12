@@ -72,7 +72,7 @@ export default function DebriefView({ health, classId, onClose }: Props) {
   const now = uavs.map(([n, series]) => [n, sampleAt(series, t)] as const)
   for (const [n, s] of now)
     if (s)
-      markers.push({ id: `uav${n}`, lat: s.latitudeDeg, lon: s.longitudeDeg, altM: s.altitudeMslM, text: `GCS ${n}`, color: gcsColor(n), size: 14, stack: n - 1 })
+      markers.push({ id: `uav${n}`, lat: s.latitudeDeg, lon: s.longitudeDeg, altM: s.altitudeMslM, text: `UAV ${n}`, color: gcsColor(n), size: 14, stack: n - 1 })
 
   // A track only gets a new array (and is only redrawn) when the replay passes another sample.
   const passed = uavs.map(([, series]) => countUntil(series, t)).join()
