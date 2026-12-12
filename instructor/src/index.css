@@ -3,6 +3,10 @@
   color-scheme: light dark;
   --bg: #ffffff;
   --bg-2: #f2f2f7;
+  --card: #ffffff;
+  --warning: #ffb340;
+  --ok: #248a3d;
+  --alert-fill: #c4001a;
   --label: #000000;
   --label-2: rgb(60 60 67 / 0.78);
   --separator: rgb(60 60 67 / 0.29);
@@ -18,7 +22,9 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1c1c1e;
-    --bg-2: #2c2c2e;
+    --bg-2: #1c1c1e;
+    --card: #2c2c2e;
+    --ok: #30d158;
     --label: #ffffff;
     --label-2: rgb(235 235 245 / 0.65);
     --separator: rgb(84 84 88 / 0.6);

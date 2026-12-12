@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { ClockField, NumberField, OptionalNumberField, Row, SelectField } from './fields.tsx'
 import {
   MALFUNCTIONS,
@@ -21,13 +22,15 @@ type Props = {
   onChange: (lesson: Lesson) => void
   mode: MapMode
   onMode: (mode: MapMode) => void
+  /** Actions on the whole lesson, shown after its last section. */
+  children?: ReactNode
 }
 
 const gcsOptions: Record<string, string> = Object.fromEntries(
   Array.from({ length: MAX_GCS }, (_, i) => [String(i + 1), `GCS ${i + 1}`]),
 )
 
-export default function Inspector({ lesson, onChange, mode, onMode }: Props) {
+export default function Inspector({ lesson, onChange, mode, onMode, children }: Props) {
   const set = (patch: Partial<Lesson>) => onChange({ ...lesson, ...patch })
   const home = (patch: Partial<Lesson['home']>) => set({ home: { ...lesson.home, ...patch } })
   const weather = (patch: Partial<Lesson['weather']>) => set({ weather: { ...lesson.weather, ...patch } })
@@ -276,6 +279,7 @@ export default function Inspector({ lesson, onChange, mode, onMode }: Props) {
           Add Entity
         </button>
       </section>
+      {children}
     </div>
   )
 }

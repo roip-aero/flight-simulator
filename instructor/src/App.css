@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr) 340px;
+  grid-template-columns: 220px minmax(0, 1fr) 360px;
   grid-template-rows: minmax(0, 1fr);
 }
 
@@ -99,6 +99,13 @@ h2 {
 }
 .toolbar .state {
   margin-right: auto;
+  min-width: 0;
+}
+.toolbar h1 {
+  color: var(--label);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .errors {
   padding: 8px 12px;
@@ -115,15 +122,34 @@ h2 {
 }
 
 .inspector-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   overflow: auto;
-  padding: 0 12px 24px;
+  padding: 12px;
+}
+.inspector-body > * {
+  flex-shrink: 0;
 }
 section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--separator);
+  gap: 8px;
+  padding: 0 12px 12px;
+  border-radius: 12px;
+  background: var(--card);
+}
+/* The heading stays in view while its own section scrolls past. */
+section > h2,
+.gcs > header {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  margin: 0 -12px;
+  padding: 10px 12px 2px;
+  border-radius: 12px 12px 0 0;
+  background: var(--card);
 }
 .row {
   display: grid;
@@ -138,13 +164,18 @@ section {
   min-width: 0;
   margin: 0;
   padding: 8px 10px 10px;
-  border: 1px solid var(--separator);
-  border-radius: 10px;
-  background: var(--bg);
+  border: 0;
+  border-radius: 8px;
+  background: var(--fill);
 }
 .card legend {
+  float: left; /* keeps the title inside the card instead of on its edge */
+  width: 100%;
+  padding: 0;
   font-weight: 600;
-  padding: 0 4px;
+}
+.card legend + * {
+  clear: both;
 }
 
 input,
@@ -177,6 +208,7 @@ button,
   border: 0;
   background: var(--fill);
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
 }
 button:hover:not(:disabled),
@@ -231,14 +263,28 @@ dialog::backdrop {
 }
 
 .start {
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr);
-  gap: 6px 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--separator);
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--separator);
 }
 .start .hint {
-  grid-column: 1 / -1;
+  margin-bottom: 8px;
+}
+.start-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.start-controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.start-controls select {
+  width: auto;
+}
+.start-controls button {
+  flex: 1;
+  min-height: 32px;
 }
 .time {
   font-variant-numeric: tabular-nums;
@@ -260,18 +306,104 @@ dialog::backdrop {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+.gcs.cyan { --gcs: #00ffff; }
+.gcs.magenta { --gcs: #ff00ff; }
+.gcs.lime { --gcs: #00ff00; }
+.gcs {
+  border-top: 4px solid var(--gcs);
+}
+.gcs.alert {
+  outline: 2px solid var(--red-text);
+}
+.gcs > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--fill);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chip.ok::before {
+  content: '● ';
+  color: var(--ok);
+}
+.chip.warning {
+  background: var(--warning);
+  color: #000;
+}
+.chip.lost {
+  background: var(--alert-fill);
+  color: #fff;
+}
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 0;
+}
+.stats dt {
+  color: var(--label-2);
+  font-size: 11px;
+}
+.stats dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.stats small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--label-2);
+}
 .active {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 4px 4px 4px 10px;
-  border: 1px solid var(--red-text);
   border-radius: 8px;
-  color: var(--red-text);
+  background: var(--alert-fill);
+  color: #fff;
+  font-weight: 600;
 }
 .active button {
+  background: #fff;
+  color: #000;
+}
+details {
+  display: flex;
+  flex-direction: column;
+}
+summary {
+  min-height: 28px;
+  line-height: 28px;
+  color: var(--label-2);
+  cursor: pointer;
+}
+details > :not(summary) {
+  margin-top: 6px;
+}
+details > button {
+  width: 100%;
+}
+.clock {
+  white-space: nowrap;
   color: var(--label);
+  font-size: 22px;
+  font-weight: 700;
+  margin-right: 8px;
 }
 .swatch {
   display: inline-block;
@@ -344,6 +476,17 @@ dialog::backdrop {
 .sidebar .events li {
   display: block;
   padding: 0;
+}
+.sidebar .events.log li {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  column-gap: 8px;
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--separator);
+}
+.sidebar .events.log li.failure {
+  color: var(--red-text);
+  font-weight: 600;
 }
 .events li.future {
   opacity: 0.55;

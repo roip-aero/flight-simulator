@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as api from './api.ts'
+import GcsCard from './GcsCard.tsx'
 import Globe, { type Health, type Line, type Marker } from './Globe.tsx'
 import { formatClock } from './lesson.ts'
-import { eventText, gcsColor, groundSpeedOf, modeName, type TrainingClass } from './live.ts'
+import { eventText, gcsColor, groundSpeedOf, type TrainingClass } from './live.ts'
 import { countUntil, duration, groupBy, sampleAt, type Recording } from './replay.ts'
 
 const SPEEDS = [1, 2, 5, 10, 30]
@@ -71,7 +72,7 @@ export default function DebriefView({ health, classId, onClose }: Props) {
   const now = uavs.map(([n, series]) => [n, sampleAt(series, t)] as const)
   for (const [n, s] of now)
     if (s)
-      markers.push({ id: `uav${n}`, lat: s.latitudeDeg, lon: s.longitudeDeg, altM: s.altitudeMslM, text: `GCS ${n}`, color: gcsColor(n), size: 14 })
+      markers.push({ id: `uav${n}`, lat: s.latitudeDeg, lon: s.longitudeDeg, altM: s.altitudeMslM, text: `GCS ${n}`, color: gcsColor(n), size: 14, stack: n - 1 })
 
   // A track only gets a new array (and is only redrawn) when the replay passes another sample.
   const passed = uavs.map(([, series]) => countUntil(series, t)).join()
@@ -161,7 +162,9 @@ export default function DebriefView({ health, classId, onClose }: Props) {
 
       <aside className="inspector" aria-label="State at this moment">
         <header className="toolbar">
-          <span className="state">{cls ? cls.lesson.name : 'Loading…'}</span>
+          <div className="state">
+            <h1>{cls ? cls.lesson.name : 'Loading…'}</h1>
+          </div>
         </header>
         {error && (
           <div className="errors" role="alert">
@@ -172,37 +175,24 @@ export default function DebriefView({ health, classId, onClose }: Props) {
           {cls?.startedUtc && <p className="hint">Flown {new Date(cls.startedUtc).toLocaleString()}</p>}
           {recording && end === 0 && <p className="hint">Nothing was recorded for this class.</p>}
           {now.map(([n, s]) => (
-            <section key={n} aria-label={`GCS ${n}`}>
-              <h2>
-                <span className={`swatch ${gcsColor(n)}`} aria-hidden="true" /> GCS {n}
-              </h2>
-              {s ? (
-                <>
-                  <p className="readout">
-                    <span>
-                      {s.armed ? 'Armed' : 'Disarmed'} · {modeName(s.mode)}
-                    </span>
-                    <span>{s.linkDropped ? 'Datalink lost' : 'Datalink up'}</span>
-                  </p>
-                  <p className="readout">
-                    <span>Altitude</span>
-                    <span>{Math.round(s.altitudeMslM)} m AMSL</span>
-                  </p>
-                  <p className="readout">
-                    <span>Speed · heading</span>
-                    <span>
-                      {Math.round(groundSpeedOf(uavs.find(([g]) => g === n)![1], t))} m/s · {Math.round(s.headingDeg)}°
-                    </span>
-                  </p>
-                  <p className="readout">
-                    <span>Battery</span>
-                    <span>{s.batteryVolts === null ? 'Unknown' : `${s.batteryVolts.toFixed(1)} V`}</span>
-                  </p>
-                </>
-              ) : (
-                <p className="hint">Not recorded yet at this time.</p>
-              )}
-            </section>
+            <GcsCard
+              key={n}
+              gcsNumber={n}
+              status={s ? { armed: s.armed, mode: s.mode, linkDropped: s.linkDropped } : undefined}
+              alert={s?.linkDropped}
+              stats={
+                s
+                  ? [
+                      { label: 'Altitude', value: String(Math.round(s.altitudeMslM)), unit: 'm AMSL' },
+                      { label: 'Ground speed', value: String(Math.round(groundSpeedOf(uavs.find(([g]) => g === n)![1], t))), unit: 'm/s' },
+                      { label: 'Heading', value: `${Math.round(s.headingDeg)}°` },
+                      { label: 'Battery', value: s.batteryVolts === null ? '–' : s.batteryVolts.toFixed(1), unit: 'V' },
+                    ]
+                  : undefined
+              }
+            >
+              {!s && <p className="hint">Not recorded yet at this time.</p>}
+            </GcsCard>
           ))}
         </div>
       </aside>

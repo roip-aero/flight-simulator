@@ -9,12 +9,12 @@ test('mode numbers are named, unknown ones still shown', () => {
 
 test('events read as plain words', () => {
   const e = { utc: '', elapsedSeconds: 0, gcsNumber: null }
-  assert.equal(eventText({ ...e, kind: 'cgf-moving', detail: 'Truck 1' }), 'entity moving · Truck 1')
+  assert.equal(eventText({ ...e, kind: 'cgf-moving', detail: 'Truck 1' }), 'Truck 1 moving')
   assert.equal(
     eventText({ ...e, gcsNumber: 1, kind: 'malfunction-on', detail: 'DatalinkLoss (injected)' }),
-    'GCS 1: malfunction on · Datalink loss (injected)',
+    'GCS 1: Datalink loss (injected)',
   )
-  assert.equal(eventText({ ...e, kind: 'class-paused', detail: '' }), 'class paused')
+  assert.equal(eventText({ ...e, kind: 'class-paused', detail: '' }), 'Class paused')
 })
 
 test('ground speed ignores climb', () => {

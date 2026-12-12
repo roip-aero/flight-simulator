@@ -51,7 +51,7 @@ function localImagery(extent: ImageryExtent) {
 }
 
 /** A labelled dot. Without `altM` it sits on the ground. */
-export type Marker = { id: string; lat: number; lon: number; altM?: number; text: string; color: MapColor; size: number; labelBelow?: boolean }
+export type Marker = { id: string; lat: number; lon: number; altM?: number; text: string; color: MapColor; size: number; labelBelow?: boolean; stack?: number }
 /** A path. Points without `altM` are drawn at the `groundM` height. */
 export type Line = { id: string; points: { lat: number; lon: number; altM?: number }[]; color: MapColor }
 export type MapColor = 'white' | 'orange' | 'yellow' | 'cyan' | 'magenta' | 'lime'
@@ -161,7 +161,7 @@ export default function Globe({ health, viewKey, center, markers, lines, groundM
       const position = () => Cartesian3.fromDegrees(m.lon, m.lat, m.altM ?? 0)
       put(
         `m:${m.id}`,
-        `${m.text}|${m.color}|${m.size}|${m.altM === undefined}|${m.labelBelow}`,
+        `${m.text}|${m.color}|${m.size}|${m.altM === undefined}|${m.labelBelow}|${m.stack}`,
         `${m.lat},${m.lon},${m.altM}`,
         () => marker(position(), m),
         (e) => {
@@ -243,11 +243,15 @@ function marker(position: Cartesian3, m: Marker): Entity.ConstructorOptions {
     label: m.text
       ? {
           text: m.text,
-          font: '13px system-ui, sans-serif',
-          style: LabelStyle.FILL_AND_OUTLINE,
-          outlineWidth: 3,
+          font: '600 13px system-ui, sans-serif',
+          style: LabelStyle.FILL,
+          // A backing plate reads over both pale ground and dark imagery.
+          showBackground: true,
+          backgroundColor: Color.BLACK.withAlpha(0.7),
+          backgroundPadding: new Cartesian2(6, 3),
           verticalOrigin: m.labelBelow ? VerticalOrigin.TOP : VerticalOrigin.BOTTOM,
-          pixelOffset: new Cartesian2(0, m.labelBelow ? 12 : -12),
+          // UAVs that share a spot (all of them, on the ground at home) get their names one above another.
+          pixelOffset: new Cartesian2(0, m.labelBelow ? 12 : -12 - (m.stack ?? 0) * 22),
           heightReference,
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
         }

@@ -3,6 +3,7 @@ import { HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr'
 import * as api from './api.ts'
 import ConfirmDialog, { type Confirm } from './ConfirmDialog.tsx'
 import { NumberField, OptionalNumberField, Row, SelectField } from './fields.tsx'
+import GcsCard from './GcsCard.tsx'
 import Globe, { type Health, type Line, type Marker } from './Globe.tsx'
 import { MALFUNCTIONS, formatClock, type Lesson, type MalfunctionKind, type Weather } from './lesson.ts'
 import {
@@ -11,7 +12,6 @@ import {
   gcsColor,
   groundSpeed,
   hasPosition,
-  modeName,
   type ActiveMalfunction,
   type ClassLive,
   type GcsLive,
@@ -122,6 +122,7 @@ export default function LiveView({ health, classId, onEnded }: Props) {
           text: `GCS ${g.gcsNumber}`,
           color: gcsColor(g.gcsNumber),
           size: 14,
+          stack: g.gcsNumber - 1,
         })
     }
     return list
@@ -142,9 +143,9 @@ export default function LiveView({ health, classId, onEnded }: Props) {
     <div className="app">
       <nav className="sidebar" aria-label="Event log">
         <h1>Events</h1>
-        <ul className="events">
+        <ul className="events log">
           {[...events].reverse().map((e, i) => (
-            <li key={events.length - i}>
+            <li key={events.length - i} className={e.kind === 'malfunction-on' ? 'failure' : undefined}>
               <span className="time">{formatClock(e.elapsedSeconds)}</span>
               <span>{eventText(e)}</span>
             </li>
@@ -164,12 +165,18 @@ export default function LiveView({ health, classId, onEnded }: Props) {
           lines={lines}
           groundM={lesson?.home.altMslM ?? 0}
         />
+        {live && (!connected || live.state === 'Paused') && (
+          <div className="banner" role="status">
+            <strong>{connected ? 'Class paused' : 'Live feed lost. The values shown are out of date.'}</strong>
+          </div>
+        )}
       </main>
 
       <aside className="inspector" aria-label="Class controls">
         <header className="toolbar">
           <span className="state">
-            <strong className="time">T+ {formatClock(live?.elapsedSeconds ?? 0)}</strong> {live?.state ?? 'Loading…'}
+            <strong className="time clock">T+ {formatClock(live?.elapsedSeconds ?? 0)}</strong>
+            {live && <span className={live.state === 'Paused' ? 'chip warning' : 'chip ok'}>{live.state}</span>}
           </span>
           {live?.state === 'Paused' ? (
             <button type="button" className="prominent" disabled={busy} onClick={() => void run(() => api.resumeClass(classId))}>
@@ -209,6 +216,7 @@ export default function LiveView({ health, classId, onEnded }: Props) {
           </div>
         )}
         <div className="inspector-body">
+          {!live && <p className="hint">Connecting to the live feed…</p>}
           {live?.gcs.map((g) => (
             <GcsPanel
               key={g.gcsNumber}
@@ -263,42 +271,26 @@ function GcsPanel(props: {
   const [duration, setDuration] = useState<number | null>(null)
   const { gcsNumber, telemetry: t, linkDropped } = props.gcs
   const positioned = hasPosition(t.latitudeDeg, t.longitudeDeg)
-  const id = `h-gcs${gcsNumber}`
 
   return (
-    <section aria-labelledby={id}>
-      <h2 id={id}>
-        <span className={`swatch ${gcsColor(gcsNumber)}`} aria-hidden="true" /> GCS {gcsNumber}
-      </h2>
-      <p className="readout">
-        <span>{t.armed ? 'Armed' : 'Disarmed'} · {modeName(t.customMode)}</span>
-        <span>{linkDropped ? 'Datalink lost' : 'Datalink up'}</span>
-      </p>
-      {positioned ? (
-        <>
-          <p className="readout">
-            <span>Altitude</span>
-            <span>
-              {Math.round(t.altitudeMslM)} m AMSL · {Math.round(t.relativeAltitudeM)} m above home
-            </span>
-          </p>
-          <p className="readout">
-            <span>Speed · heading</span>
-            <span>
-              {Math.round(groundSpeed(t))} m/s · {Math.round(t.headingDeg)}°
-            </span>
-          </p>
-        </>
-      ) : (
-        <p className="hint">Waiting for a position fix.</p>
-      )}
-      <p className="readout">
-        <span>Battery</span>
-        <span>{t.batteryVolts === null ? 'Unknown' : `${t.batteryVolts.toFixed(1)} V`}</span>
-      </p>
-      <button type="button" disabled={!positioned} onClick={props.onFind}>
-        Center Map on GCS {gcsNumber}
-      </button>
+    <GcsCard
+      gcsNumber={gcsNumber}
+      status={{ armed: t.armed, mode: t.customMode, linkDropped }}
+      alert={linkDropped || props.active.length > 0}
+      action={
+        <button type="button" disabled={!positioned} aria-label={`Center map on GCS ${gcsNumber}`} onClick={props.onFind}>
+          Center Map
+        </button>
+      }
+      stats={[
+        { label: 'Height above home', value: positioned ? String(Math.round(t.relativeAltitudeM)) : '–', unit: 'm' },
+        { label: 'Altitude', value: positioned ? String(Math.round(t.altitudeMslM)) : '–', unit: 'm AMSL' },
+        { label: 'Ground speed', value: positioned ? String(Math.round(groundSpeed(t))) : '–', unit: 'm/s' },
+        { label: 'Heading', value: positioned ? `${Math.round(t.headingDeg)}°` : '–' },
+        { label: 'Battery', value: t.batteryVolts === null ? '–' : t.batteryVolts.toFixed(1), unit: 'V' },
+      ]}
+    >
+      {!positioned && <p className="hint">Waiting for a position fix.</p>}
 
       {props.active.map((m) => (
         <div key={m.id} className="active">
@@ -326,7 +318,9 @@ function GcsPanel(props: {
         </div>
       )}
 
-      <Row label="Failure">
+      <details>
+        <summary>Inject another failure</summary>
+        <Row label="Failure">
         <SelectField value={kind} options={MALFUNCTIONS} onChange={setKind} />
       </Row>
       {kind === 'CameraFailure' && <p className="hint">Has no effect until the IG link is built.</p>}
@@ -345,7 +339,8 @@ function GcsPanel(props: {
       >
         Inject Failure
       </button>
-    </section>
+      </details>
+    </GcsCard>
   )
 }
 

@@ -264,36 +264,19 @@ export default function App({ health, hostError, onStarted, onDebrief }: Props) 
       <aside className="inspector" aria-label="Lesson editor">
         {draft && (
           <header className="toolbar">
-            <span className="state">{dirty ? 'Unsaved changes' : 'Saved'}</span>
+            <div className="state">
+              <h1>{draft.name || 'Untitled lesson'}</h1>
+              <span className="hint" role="status">{dirty ? 'Unsaved changes' : 'Saved'}</span>
+            </div>
             {draft.id !== EMPTY_ID && !dirty && (
               <a className="button" href={exportUrl(draft.id)} download>
                 Export
               </a>
             )}
-            <button type="button" className="destructive" onClick={remove} disabled={busy}>
-              Delete
-            </button>
-            <button type="button" className="prominent" onClick={save} disabled={!dirty || busy}>
+            <button type="button" className={dirty ? 'prominent' : undefined} onClick={save} disabled={!dirty || busy}>
               Save
             </button>
           </header>
-        )}
-        {draft && (
-          <div className="start">
-            <SelectField
-              value={gcsCount}
-              options={Object.fromEntries(Array.from({ length: MAX_GCS }, (_, i) => [String(i + 1), `${i + 1} GCS`]))}
-              onChange={setGcsCount}
-            />
-            <button type="button" className="prominent" onClick={start} disabled={dirty || busy || draft.id === EMPTY_ID}>
-              {starting ? 'Starting…' : 'Start Class'}
-            </button>
-            {(dirty || starting) && (
-              <p className="hint" role="status">
-                {starting ? 'Starting the simulators can take up to 30 seconds.' : 'Save the lesson to start a class.'}
-              </p>
-            )}
-          </div>
         )}
         {(hostError || errors.length > 0) && (
           <div className="errors" role="alert">
@@ -306,9 +289,35 @@ export default function App({ health, hostError, onStarted, onDebrief }: Props) 
           </div>
         )}
         {draft ? (
-          <Inspector key={opened} lesson={draft} onChange={edit} mode={mode} onMode={setMode} />
+          <Inspector key={opened} lesson={draft} onChange={edit} mode={mode} onMode={setMode}>
+            <button type="button" className="destructive" onClick={remove} disabled={busy}>
+              Delete Lesson
+            </button>
+          </Inspector>
         ) : (
           <p className="empty">Select a lesson, or create a new one.</p>
+        )}
+        {draft && (
+          <footer className="start">
+            {(dirty || starting) && (
+              <p className="hint" role="status">
+                {starting ? 'Starting the simulators can take up to 30 seconds.' : 'Save the lesson to start a class.'}
+              </p>
+            )}
+            <div className="start-controls">
+              <label>
+                GCS
+                <SelectField
+                  value={gcsCount}
+                  options={Object.fromEntries(Array.from({ length: MAX_GCS }, (_, i) => [String(i + 1), String(i + 1)]))}
+                  onChange={setGcsCount}
+                />
+              </label>
+              <button type="button" className="prominent" onClick={start} disabled={dirty || busy || draft.id === EMPTY_ID}>
+                {starting ? 'Starting…' : 'Start Class'}
+              </button>
+            </div>
+          </footer>
         )}
       </aside>
 

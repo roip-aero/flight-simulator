@@ -87,9 +87,14 @@ export const modeName = (mode: number) => MODES[mode] ?? `Mode ${mode}`
 
 /** An event as a line in the instructor's log. */
 export function eventText(e: RuntimeEvent): string {
-  const what = e.kind.replace(/^cgf-/, 'entity ').replaceAll('-', ' ')
   const detail = e.detail.replace(/^[A-Z][A-Za-z]+/, (kind) => MALFUNCTIONS[kind as MalfunctionKind] ?? kind)
-  return `${e.gcsNumber === null ? '' : `GCS ${e.gcsNumber}: `}${what}${detail && ` · ${detail}`}`
+  const who = e.gcsNumber === null ? '' : `GCS ${e.gcsNumber}: `
+  if (e.kind.startsWith('cgf-')) return `${who}${detail} ${e.kind.slice(4).replaceAll('-', ' ')}`
+  if (e.kind === 'malfunction-on') return `${who}${detail}`
+  if (e.kind === 'malfunction-off') return `${who}Ended: ${detail}`
+  if (e.kind === 'malfunction-skipped') return `${who}Skipped: ${detail}`
+  const what = e.kind === 'weather' ? 'weather changed' : e.kind.replaceAll('-', ' ')
+  return `${who}${what[0].toUpperCase()}${what.slice(1)}${detail && ` · ${detail}`}`
 }
 
 /** False until SITL's estimator has a position; before that it reports 0, 0. */
