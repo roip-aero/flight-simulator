@@ -37,7 +37,7 @@ Workstreams map to people:
 | T2 | Bake the full 30×30 km tileset; share one tile server between the IG and CesiumJS. | T | 1 | T1 |
 | T3 | DIS publisher interface + OpenDisNet implementation (Entity State PDUs for UAVs and CGF). | T | 1 | — |
 | U1 | Domain model + SQLite (Lesson, Class, Seat, Malfunction, Weather, CGF Entity) + REST CRUD + JSON import/export. | U | 1.5 | U0 |
-| U2 | Lesson editor UI: home, time of day, weather, malfunctions (scheduled/manual), CGF paths drawn on the CesiumJS map. | U | 2 | U1 |
+| U2 | Lesson editor UI: home, time of day, weather, malfunctions (scheduled/manual), CGF paths drawn on the CesiumJS map. | U | 2 | U1. **Done** in `instructor/`. |
 
 ## Week 2, day 6–8: wire it together
 

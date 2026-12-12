@@ -1,20 +1,231 @@
 .app {
   position: fixed;
   inset: 0;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 340px;
+  grid-template-rows: minmax(0, 1fr);
 }
 
+.sidebar,
+.inspector {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-2);
+}
+.sidebar {
+  border-right: 1px solid var(--separator);
+  padding: 12px;
+  gap: 8px;
+}
+.inspector {
+  border-left: 1px solid var(--separator);
+}
+
+h1 {
+  font-size: 15px;
+  margin: 0;
+}
+h2 {
+  font-size: 13px;
+  margin: 0;
+}
+
+.sidebar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  overflow: auto;
+}
+.sidebar li button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sidebar li button[aria-current='true'] {
+  background: var(--accent-fill);
+  color: #fff;
+}
+.status,
+.hint,
+.state {
+  color: var(--label-2);
+}
+.status,
+.hint {
+  margin: 0;
+}
+
+.map {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
 .globe {
   position: absolute;
   inset: 0;
 }
-
-.status {
+.globe.picking {
+  cursor: crosshair;
+}
+.banner,
+.map-error {
   position: absolute;
-  top: 8px;
-  left: 8px;
-  padding: 4px 10px;
-  border-radius: 4px;
-  background: rgb(0 0 0 / 0.6);
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.3);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--separator);
+}
+.toolbar .state {
+  margin-right: auto;
+}
+.errors {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--separator);
+  color: var(--red-text);
+}
+.errors ul {
+  margin: 0;
+  padding-left: 16px;
+}
+.empty {
+  padding: 0 12px;
+  color: var(--label-2);
+}
+
+.inspector-body {
+  overflow: auto;
+  padding: 0 12px 24px;
+}
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--separator);
+}
+.row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--separator);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.card legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+input,
+select,
+button,
+.button {
+  box-sizing: border-box;
+  min-height: 28px;
+  font: inherit;
+  color: inherit;
+  border-radius: 6px;
+}
+input,
+select {
+  width: 100%;
+  padding: 2px 8px;
+  border: 1px solid var(--separator);
+  background: var(--bg);
+}
+input[aria-invalid='true'] {
+  border-color: var(--red-text);
+  outline: 1px solid var(--red-text);
+}
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 12px;
+  border: 0;
+  background: var(--fill);
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover:not(:disabled),
+.button:hover {
+  filter: brightness(0.92);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button[aria-pressed='true'],
+button.prominent {
+  background: var(--accent-fill);
   color: #fff;
-  font: 13px/1.4 system-ui, sans-serif;
+}
+button.destructive {
+  color: var(--red-text);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+
+dialog {
+  max-width: 320px;
+  padding: 16px;
+  border: 1px solid var(--separator);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--label);
+}
+dialog .buttons {
+  justify-content: flex-end;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 45vh minmax(0, 1fr);
+  }
+  .sidebar {
+    max-height: 30vh;
+  }
 }
