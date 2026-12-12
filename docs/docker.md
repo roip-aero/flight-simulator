@@ -16,7 +16,7 @@ On the connected PC:
 docker save -o uavtrainer.tar uavtrainer-host
 ```
 
-Copy `uavtrainer.tar`, `compose.yaml` and `terrain/out/` to PC A, keeping `terrain/out` next to `compose.yaml`. Then on PC A:
+Copy `uavtrainer.tar`, `compose.yaml`, `lessons/` (the demo lesson, to import) and `terrain/out/` to PC A, keeping `terrain/out` next to `compose.yaml`. Then on PC A:
 
 ```powershell
 docker load -i uavtrainer.tar

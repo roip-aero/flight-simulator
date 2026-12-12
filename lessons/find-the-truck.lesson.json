@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 2,
+  "lesson": {
+    "id": "00000000-0000-0000-0000-000000000000",
+    "name": "Find the truck",
+    "home": {
+      "name": "KAVQ",
+      "lat": 32.4113,
+      "lon": -111.2183,
+      "altMslM": 619,
+      "headingDeg": 120
+    },
+    "simTimeUtc": "2026-10-15T17:00:00Z",
+    "weather": {
+      "windSpeedMps": 8,
+      "windDirFromDeg": 270,
+      "windTurbulence": 0,
+      "cloudCoverPct": 0,
+      "cloudBaseM": 3000,
+      "visibilityM": 20000,
+      "precipitation": "None"
+    },
+    "cgfEntities": [
+      {
+        "id": "6f0f3d0a-6c2b-4a57-9a52-0d7f2f0c1a01",
+        "name": "Truck 1",
+        "model": "Truck",
+        "path": [
+          { "lat": 32.39406, "lon": -111.27132 },
+          { "lat": 32.39515, "lon": -111.26795 },
+          { "lat": 32.3952, "lon": -111.26178 },
+          { "lat": 32.3952, "lon": -111.25504 },
+          { "lat": 32.3952, "lon": -111.25055 },
+          { "lat": 32.39563, "lon": -111.24898 },
+          { "lat": 32.39662, "lon": -111.24763 },
+          { "lat": 32.39786, "lon": -111.24685 },
+          { "lat": 32.39932, "lon": -111.24623 },
+          { "lat": 32.40065, "lon": -111.24544 },
+          { "lat": 32.40155, "lon": -111.24432 },
+          { "lat": 32.40212, "lon": -111.24264 },
+          { "lat": 32.40236, "lon": -111.23933 },
+          { "lat": 32.4024, "lon": -111.23388 },
+          { "lat": 32.4025, "lon": -111.2253 },
+          { "lat": 32.40259, "lon": -111.21688 },
+          { "lat": 32.40264, "lon": -111.20363 },
+          { "lat": 32.40264, "lon": -111.18882 },
+          { "lat": 32.40264, "lon": -111.17479 }
+        ],
+        "speedMps": 10,
+        "trigger": {
+          "kind": "AtTime",
+          "atSeconds": 0,
+          "rangeKm": 0,
+          "gcsNumber": null
+        }
+      }
+    ],
+    "malfunctions": [
+      {
+        "id": "6f0f3d0a-6c2b-4a57-9a52-0d7f2f0c1a02",
+        "gcsNumber": 1,
+        "kind": "GpsLoss",
+        "atSeconds": 360,
+        "durationSeconds": 30,
+        "motorIndex": null
+      },
+      {
+        "id": "6f0f3d0a-6c2b-4a57-9a52-0d7f2f0c1a03",
+        "gcsNumber": 1,
+        "kind": "DatalinkLoss",
+        "atSeconds": null,
+        "durationSeconds": null,
+        "motorIndex": null
+      }
+    ],
+    "waypoints": []
+  }
+}

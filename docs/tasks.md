@@ -62,7 +62,7 @@ Workstreams map to people:
 | X1 | Two-PC setup: PC A (Docker stack with host + SITL, instructor in Chrome) and PC B (GCS: IG + QGC). Published ports, firewall rules, PC B's IP in config, a one-click start script per PC. | S+G | 1 | X5 |
 | X5 | Dockerize the host + Linux ArduPlane SITL (built from `sitl/bin/git.txt`, `UAVTRAINER_SITL_EXE`), compose file, offline `docker save`/`load` delivery, tiles and SITL terrain as volumes. See ADR 0006. | S | 1.5 | S3. **Done:** `docker compose build` / `up` (see [docker.md](docker.md)); SITL terrain volume waits for S5b. |
 | X6 | Rename "seat" to "GCS" in code (`SeatRouter`, `SeatLauncher`, `SeatTelemetry`, the Seat entity, API, `seat.parm`, `run-seat.ps1`). Do once the router edits are committed. **Done.** | S | 0.5 | S4, U1 |
-| X2 | Build the "Find the truck" lesson and tune timings (truck route, GPS loss at T+6:00). | U+T | 0.5 | U2, T4 |
+| X2 | Build the "Find the truck" lesson and tune timings (truck route, GPS loss at T+6:00). | U+T | 0.5 | U2, T4. **Done:** `lessons/find-the-truck.lesson.json`, timings in [lessons/README.md](../lessons/README.md). |
 | X3 | Run the acceptance script end to end at least 3 times; fix whatever breaks. | all | 1.5 | X1, X2 |
 | X4 | Offline check: unplug the network and run X3 again. Add NAIP/USGS credits to the about screen. | all | 0.5 | X3 |
 
