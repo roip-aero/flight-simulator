@@ -9,6 +9,9 @@ public interface IGcsSession : IAsyncDisposable
     ClassGcs Gcs { get; }
     GcsTelemetry Telemetry { get; }
 
+    /// <summary>The payload camera's horizontal field of view, set by the trainee's zoom.</summary>
+    double PayloadHfovDeg { get; }
+
     /// <summary>Datalink loss: drops all MAVLink between SITL and the trainee's QGC.</summary>
     bool LinkDropped { get; set; }
 
@@ -46,7 +49,8 @@ public sealed record ActiveMalfunction(
 /// <summary>Something that happened in a class, for the recorder (S9) and the live view (U3).</summary>
 public sealed record RuntimeEvent(DateTime Utc, double ElapsedSeconds, string Kind, int? GcsNumber, string Detail);
 
-public sealed record GcsLive(int GcsNumber, GcsTelemetry Telemetry, bool LinkDropped);
+public sealed record GcsLive(int GcsNumber, GcsTelemetry Telemetry, bool LinkDropped,
+    double PayloadHfovDeg = PayloadCamera.WideHfovDeg);
 
 public sealed record ClassLive(
     Guid ClassId,

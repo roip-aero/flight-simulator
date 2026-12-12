@@ -8,7 +8,7 @@ namespace Cigi
 	namespace
 	{
 		constexpr uint8_t IgControlId = 1, EntityControlId = 2, CelestialControlId = 9, AtmosphereControlId = 10,
-		                  WeatherControlId = 12, ViewControlId = 16, PayloadStateId = 201;
+		                  WeatherControlId = 12, ViewControlId = 16, ViewDefinitionId = 21, PayloadStateId = 201;
 		constexpr uint8_t CloudLayer = 1, RainLayer = 4;
 		constexpr uint8_t EntityActive = 1;
 		constexpr uint16_t ByteSwapMagic = 0x8000;
@@ -35,6 +35,7 @@ namespace Cigi
 			case AtmosphereControlId: return 32;
 			case WeatherControlId: return 56;
 			case ViewControlId: return 32;
+			case ViewDefinitionId: return 32;
 			case PayloadStateId: return 8;
 			default: return 0; // unknown: any size
 			}
@@ -75,6 +76,19 @@ namespace Cigi
 			V.YawDeg = Read<float>(P, 28);
 			if (!std::isfinite(V.ForwardM + V.RightM + V.DownM + V.RollDeg + V.PitchDeg + V.YawDeg)) return false;
 			Out.Payload = V;
+			return true;
+		}
+
+		bool ReadViewDefinition(const uint8_t* P, Message& Out)
+		{
+			constexpr uint8_t LeftAndRight = 0b1100;
+			if (Read<uint16_t>(P, 2) != 0 || (P[5] & LeftAndRight) != LeftAndRight) return true;
+
+			// Width is all a camera needs: its height follows from the picture's shape.
+			FieldOfView F;
+			F.HorizontalDeg = Read<float>(P, 20) - Read<float>(P, 16);
+			if (!(F.HorizontalDeg > 0 && F.HorizontalDeg < 180)) return false; // also catches NaN
+			Out.Fov = F;
 			return true;
 		}
 
@@ -138,6 +152,9 @@ namespace Cigi
 				break;
 			case ViewControlId:
 				if (!ReadView(P, Out)) return "view offset or angle is not a number";
+				break;
+			case ViewDefinitionId:
+				if (!ReadViewDefinition(P, Out)) return "field of view is not between 0 and 180 degrees";
 				break;
 			case CelestialControlId: ReadCelestial(P, Out); break;
 			case AtmosphereControlId: ReadAtmosphere(P, Out); break;

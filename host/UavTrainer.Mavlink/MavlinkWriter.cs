@@ -63,7 +63,7 @@ public static class MavlinkWriter
         return Frame(seq, ParamRequestReadId, ParamRequestReadCrcExtra, payload);
     }
 
-    static byte[] Frame(byte seq, uint msgId, byte crcExtra, byte[] fullPayload)
+    internal static byte[] Frame(byte seq, uint msgId, byte crcExtra, byte[] fullPayload, byte sysId = HostSysId, byte compId = HostCompId)
     {
         // v2 truncates trailing zero bytes (keeping at least one).
         int len = fullPayload.Length;
@@ -71,7 +71,7 @@ public static class MavlinkWriter
 
         var f = new byte[10 + len + 2];
         f[0] = 0xFD; f[1] = (byte)len; f[2] = 0; f[3] = 0; f[4] = seq;
-        f[5] = HostSysId; f[6] = HostCompId;
+        f[5] = sysId; f[6] = compId;
         f[7] = (byte)msgId; f[8] = (byte)(msgId >> 8); f[9] = (byte)(msgId >> 16);
         fullPayload.AsSpan(0, len).CopyTo(f.AsSpan(10));
         ushort crc = Crc.Accumulate(f.AsSpan(1, 9 + len), crcExtra);

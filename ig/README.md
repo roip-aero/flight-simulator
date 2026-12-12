@@ -24,7 +24,7 @@ On the host, set `Gcs:Ig:1` (or `IG_IP` for Docker) to this PC's address, and st
 |---|---|
 | `Source/UavTrainerIg/Cigi/CigiDecoder.*` | Datagram → `Cigi::Message`. No Unreal types |
 | `Source/UavTrainerIg/Cigi/CigiReceiver.*` | UDP socket; keeps the newest message |
-| `Source/UavTrainerIg/IgGameMode.*` | Builds the scene, moves entities, camera and sun |
+| `Source/UavTrainerIg/IgGameMode.*` | Builds the scene, moves entities, camera (with zoom) and sun |
 | `Source/UavTrainerIg/IgEntity.*` | A UAV, vehicle or person: a box until T5 brings models |
 | `tests/` | Decoder tests |
 
@@ -50,7 +50,8 @@ g++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined ig/tests/CigiD
 2. Marana's terrain and imagery appear with no class running (G0). The imagery is right way up and lines up with the terrain.
 3. Start "Find the truck": the view jumps to the UAV at the runway, at ground height and not under it.
 4. Heading, pitch and bank go the right way; so does the gimbal from QGC.
-5. The truck stands on the road.
-6. Ending the class removes the entities, and starting another works without restarting the IG.
-7. Positions arrive 20 times a second and are not smoothed. If the video judders, interpolate between the last two messages.
-8. It also works as a packaged build, not just in the editor.
+5. QGC shows a zoom control, and zooming (also from the gamepad) narrows the view.
+6. The truck stands on the road.
+7. Ending the class removes the entities, and starting another works without restarting the IG.
+8. Positions arrive 20 times a second and are not smoothed. If the video judders, interpolate between the last two messages.
+9. It also works as a packaged build, not just in the editor.

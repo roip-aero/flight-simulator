@@ -15,7 +15,7 @@ public enum CigiLayer : byte { CloudLayer1 = 1, Rain = 4 }
 public sealed class CigiMessage
 {
     public const byte IgControlId = 1, EntityControlId = 2, CelestialControlId = 9, AtmosphereControlId = 10,
-                      WeatherControlId = 12, ViewControlId = 16, PayloadStateId = 201; // 201..255 are user-defined
+                      WeatherControlId = 12, ViewControlId = 16, ViewDefinitionId = 21, PayloadStateId = 201; // 201..255 are user-defined
 
     public const ushort ByteSwapMagic = 0x8000;
 
@@ -65,6 +65,21 @@ public sealed class CigiMessage
         F32(p, 20, rollDeg);
         F32(p, 24, pitchDeg);
         F32(p, 28, yawDeg);
+        _bytes.Write(p);
+    }
+
+    /// <summary>A view's field of view, the same to both sides of its axis. <paramref name="aspect"/> is width over height.</summary>
+    public void ViewFov(ushort viewId, double hfovDeg, double aspect)
+    {
+        const double Rad = Math.PI / 180;
+        double right = hfovDeg / 2, top = Math.Atan(Math.Tan(right * Rad) / aspect) / Rad;
+        var p = Packet(ViewDefinitionId, 32);
+        U16(p, 2, viewId);
+        p[5] = 0b0011_1100;              // left, right, top and bottom are valid; near and far are the IG's own
+        F32(p, 16, -right);
+        F32(p, 20, right);
+        F32(p, 24, top);
+        F32(p, 28, -top);
         _bytes.Write(p);
     }
 

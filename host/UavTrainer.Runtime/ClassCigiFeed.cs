@@ -17,6 +17,7 @@ public sealed class ClassCigiFeed(ClassRuntime runtime, ICigiLink link) : IAsync
     public const ushort UavType = 1, TruckType = 10, CarType = 11, PersonType = 12;
 
     const int Cumulus = 7;
+    const double PayloadAspect = 16.0 / 9;
     const double CloudThicknessM = 500;
 
     readonly CancellationTokenSource _cts = new();
@@ -69,6 +70,8 @@ public sealed class ClassCigiFeed(ClassRuntime runtime, ICigiLink link) : IAsync
                     own.GimbalRollDeg ?? 0, own.GimbalPitchDeg ?? 0, own.GimbalYawDeg ?? 0);
                 message.View(0, (ushort)gcs.GcsNumber, roll, pitch, yaw);
             }
+
+            message.ViewFov(0, gcs.PayloadHfovDeg, PayloadAspect);
 
             var w = live.Weather;
             message.Celestial(DateTime.SpecifyKind(runtime.Lesson.SimTimeUtc, DateTimeKind.Utc).AddSeconds(live.ElapsedSeconds));

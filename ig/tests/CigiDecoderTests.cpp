@@ -40,6 +40,8 @@ static void DecodesTheHostsFrame(const Bytes& Frame)
 		CHECK(M.Payload->RollDeg == 1 && M.Payload->PitchDeg == -30 && M.Payload->YawDeg == 45);
 	}
 
+	CHECK(M.Fov && M.Fov->HorizontalDeg == 20);
+
 	CHECK(M.Time && M.Time->Year == 2026 && M.Time->Month == 10 && M.Time->Day == 15);
 	CHECK(M.Time && M.Time->Hour == 17 && M.Time->Minute == 5);
 	CHECK(M.Air && M.Air->VisibilityM == 2000 && M.Air->WindSpeedMps == 8 && M.Air->WindFromDeg == 270);
@@ -70,6 +72,14 @@ static void RejectsWhatIsNotOurs(const Bytes& Frame)
 	CHECK(Decode(Changed(2, 4), M) != nullptr);  // CIGI 4
 	CHECK(Decode(Changed(7, 0), M) != nullptr);  // other byte order
 	CHECK(Decode(Changed(25, 0), M) != nullptr); // zero-length packet would loop for ever
+
+	for (size_t At = 0; At < Frame.size(); At += Frame[At + 1])
+	{
+		if (Frame[At] != 21) continue;
+		Bytes NoWidth = Frame;
+		std::memcpy(NoWidth.data() + At + 20, NoWidth.data() + At + 16, 4); // right edge = left edge
+		CHECK(Decode(NoWidth, M) != nullptr);
+	}
 
 	Bytes NotANumber = Frame;
 	const double Nan = std::numeric_limits<double>::quiet_NaN();

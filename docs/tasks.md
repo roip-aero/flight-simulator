@@ -33,7 +33,7 @@ Workstreams map to people:
 | S5 | Fixed GCS-failsafe seat params: datalink loss → RTL → VTOL land at home. **Done in `sitl/params/gcs.parm`.** | S | 0.5 | S0 |
 | S5b | SITL terrain: generate SITL terrain data from the same 3DEP DEM so AGL and collisions match the IG. **Done:** `terrain/build_sitl_terrain.sh` (see [sitl/README.md](../sitl/README.md)); checked within 0.5 m of the DEM. | S | 1 | T2 |
 | G3 | CIGI receiver in Unreal (custom subset or SimBlocks per G1): Entity Control (ownship + CGF), View Control (payload cam on gimbal), IG Control (freeze). **Decoder done and tested** against the host's encoder; the Unreal part is written but not compiled ([ig/README.md](../ig/README.md)). | G | 2 | G0, G1 |
-| G4 | Payload camera: FOV/zoom, gimbal mount on the ownship entity, streaming via G2. | G | 1 | G2, G3 |
+| G4 | Payload camera: FOV/zoom, gimbal mount on the ownship entity, streaming via G2. **Zoom done in the host** (QGC → host → CIGI, see [sitl/README.md](../sitl/README.md)), not yet tried with a real QGC; the IG side is written but not compiled. Streaming waits for G2. | G | 1 | G2, G3 |
 | T2 | Bake the full 30×30 km tileset; share one tile server between the IG and CesiumJS. | T | 1 | T1 |
 | T3 | DIS publisher interface + OpenDisNet implementation (Entity State PDUs for UAVs and CGF). | T | 1 | — |
 | U1 | Domain model + SQLite (Lesson, Class, Seat, Malfunction, Weather, CGF Entity) + REST CRUD + JSON import/export. | U | 1.5 | U0 |

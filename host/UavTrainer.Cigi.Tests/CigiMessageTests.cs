@@ -45,6 +45,16 @@ public class CigiMessageTests
     }
 
     [Fact]
+    public void View_definition_is_symmetric_and_follows_the_aspect()
+    {
+        var p = Body(m => m.ViewFov(0, 60, 16.0 / 9));
+        Assert.Equal((32, 21, 0x3C), (p.Length, p[0], p[5]));
+        Assert.Equal((-30f, 30f), (F32(p, 16), F32(p, 20)));
+        Assert.Equal(17.99, F32(p, 24), 2);   // 60 degrees wide at 16:9 is 36 high
+        Assert.Equal(-F32(p, 24), F32(p, 28));
+    }
+
+    [Fact]
     public void Celestial_control_packs_time_and_date()
     {
         var p = Body(m => m.Celestial(new DateTime(2026, 10, 15, 17, 5, 0, DateTimeKind.Utc)));
@@ -86,6 +96,7 @@ public class CigiMessageTests
         m.Entity(101, 10, CigiEntityState.Active, 32.41, -111.21, 619, 180, 0, 0);
         m.Entity(102, 12, CigiEntityState.Remove, 32.42, -111.22, 620, 0, 0, 0);
         m.View(0, 1, 1, -30, 45, forwardM: 0.5, rightM: 0.25, downM: 0.125);
+        m.ViewFov(0, 20, 16.0 / 9);
         m.Celestial(new DateTime(2026, 10, 15, 17, 5, 0, DateTimeKind.Utc));
         m.Atmosphere(2000, 8, 270);
         m.Layer(CigiLayer.CloudLayer1, true, 7, 40, 3000, 500, 20000);

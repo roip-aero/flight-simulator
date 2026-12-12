@@ -13,6 +13,7 @@ Every number is **little-endian**. Each packet starts with its id (byte 0) and s
 | 1 | IG Control | 24 | Always first. Version 3.3, mode Operate, byte swap magic `0x8000`, host frame counter at byte 8 |
 | 2 | Entity Control | 48 | One per UAV and per scripted entity: state, type, roll, pitch, yaw, latitude, longitude, altitude |
 | 16 | View Control | 32 | View 0, attached to this GCS's UAV: the payload camera's roll, pitch and yaw **relative to the aircraft body**, offsets 0 |
+| 21 | View Definition | 32 | View 0's field of view in degrees: left and right, top and bottom (16:9). Changes with the trainee's zoom |
 | 9 | Celestial Sphere Control | 16 | Lesson time of day plus class time (UTC), date as `MMDDYYYY` |
 | 10 | Atmosphere Control | 32 | Visibility (the fog setting), wind speed and the direction it blows from |
 | 12 | Weather Control | 56 | Twice: layer 1 = cloud (cumulus, coverage %, base), layer 4 = rain |
@@ -29,4 +30,4 @@ Every number is **little-endian**. Each packet starts with its id (byte 0) and s
 
 ## Not sent
 
-Zoom (no View Definition: the IG keeps its own field of view), IR mode, and wind turbulence.
+IR mode and wind turbulence.

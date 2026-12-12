@@ -58,6 +58,19 @@ public class CigiFeedTests
     }
 
     [Fact]
+    public async Task Each_ig_gets_its_own_trainees_zoom()
+    {
+        var (e, rt, link, feed) = await Running(1, 2);
+        using var _ = e; await using var __ = rt; await using var ___ = feed;
+        e.Factory.Started.Single(g => g.Gcs.Number == 2).PayloadHfovDeg = 10;
+        feed.Send();
+
+        float Right(int gcs) => BinaryPrimitives.ReadSingleLittleEndian(
+            Packets(link.Sent.Single(s => s.Gcs == gcs).Datagram).Single(p => p[0] == CigiMessage.ViewDefinitionId).AsSpan(20));
+        Assert.Equal((30f, 5f), (Right(1), Right(2)));
+    }
+
+    [Fact]
     public async Task A_gcs_without_an_ig_gets_nothing()
     {
         var (e, rt, link, feed) = await Running(2);

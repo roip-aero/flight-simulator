@@ -26,6 +26,8 @@ On Linux or in Docker (the `Dockerfile` does this, see [docs/docker.md](../docs/
 
 `GcsRouter` joins one GCS's SERIAL0 stream to its QGC over UDP. Frames are forwarded byte for byte; the host decodes heartbeat, attitude, global position, extended sys state and the gimbal's attitude status into `GcsTelemetry`.
 
+SITL simulates the gimbal but no camera, and QGC offers zoom only for a camera. So the router also answers as one (`PayloadCamera`, component 100 of the UAV): it heartbeats along with the autopilot, reports zoom as its only ability, and handles `MAV_CMD_SET_CAMERA_ZOOM` (step, continuous and percentage). Zoom runs from 60° to 3° of horizontal view and goes to that GCS's IG over CIGI. Commands for it never reach SITL, and datalink loss cuts it off like everything else. Written against QGC 5.0.8's source; not yet tried with QGC itself.
+
 - QGC listens on UDP 14550 by default, so point `GcsRouterOptions.Qgc` at that port on the GCS PC. The router follows QGC's source address for replies.
 - `LinkDropped = true` blocks frames both ways between SITL and QGC (datalink loss). The host keeps its telemetry and can still send its own commands.
 - The host never sends heartbeats of its own. SITL's `FS_GCS` failsafe must see only the trainee's QGC, or datalink loss would never trigger.

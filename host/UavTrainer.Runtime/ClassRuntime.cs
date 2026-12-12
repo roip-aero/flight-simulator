@@ -267,7 +267,7 @@ public sealed class ClassRuntime : IAsyncDisposable
         LiveGcs(), ActiveMalfunctions, Weather, _cgf.States);
 
     List<GcsLive> LiveGcs() =>
-        _sessions.Select(s => new GcsLive(s.Gcs.Number, s.Telemetry, s.LinkDropped)).ToList();
+        _sessions.Select(s => new GcsLive(s.Gcs.Number, s.Telemetry, s.LinkDropped, s.PayloadHfovDeg)).ToList();
 
     void Persist()
     {

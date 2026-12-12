@@ -28,6 +28,12 @@ namespace Cigi
 		float RollDeg = 0, PitchDeg = 0, YawDeg = 0;
 	};
 
+	/** The payload camera's field of view, degrees. */
+	struct FieldOfView
+	{
+		float HorizontalDeg = 0;
+	};
+
 	/** UTC. */
 	struct Celestial
 	{
@@ -54,6 +60,7 @@ namespace Cigi
 		uint32_t Frame = 0;
 		std::vector<Entity> Entities;
 		std::optional<View> Payload;
+		std::optional<FieldOfView> Fov;
 		std::optional<Celestial> Time;
 		std::optional<Atmosphere> Air;
 		WeatherLayer Cloud, Rain;

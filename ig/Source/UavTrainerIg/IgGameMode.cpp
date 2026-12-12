@@ -109,6 +109,8 @@ void AIgGameMode::UpdateEntities(const Cigi::Message& Message)
 
 void AIgGameMode::UpdateCamera(const Cigi::Message& Message)
 {
+	if (Message.Fov) PayloadCamera->GetCameraComponent()->SetFieldOfView(Message.Fov->HorizontalDeg);
+
 	if (!Message.Payload) return;
 	const Cigi::View& View = *Message.Payload;
 	const TObjectPtr<AIgEntity>* Carrier = Entities.Find(View.EntityId);

@@ -8,7 +8,7 @@ public sealed record GcsRouterOptions(IPEndPoint Qgc, int LocalUdpPort = 0, doub
 /// <summary>
 /// Per-GCS MAVLink router: SITL (stream) &lt;-&gt; host &lt;-&gt; trainee's QGC (UDP).
 /// Forwards frames byte for byte, decodes telemetry for the host, can drop the QGC link to simulate datalink loss,
-/// and lets the host send its own commands to SITL.
+/// and lets the host send its own commands to SITL. Answers QGC itself for the payload camera, which SITL has none of.
 /// </summary>
 public sealed class GcsRouter : IAsyncDisposable
 {
@@ -34,6 +34,7 @@ public sealed class GcsRouter : IAsyncDisposable
     }
 
     public GcsTelemetry Telemetry { get; private set; } = new();
+    public PayloadCamera Camera { get; } = new();
     public event Action<GcsTelemetry>? TelemetryChanged;
     /// <summary>Last value SITL reported for each parameter (from PARAM_VALUE), by name.</summary>
     public IReadOnlyDictionary<string, float> Params => _params;
@@ -118,6 +119,9 @@ public sealed class GcsRouter : IAsyncDisposable
                     Observe(frame);
                     if (_linkDropped) { FramesDropped++; continue; }
                     await _udp.SendAsync(frame.Raw, _qgc, ct);
+                    // Riding on the autopilot's heartbeat keeps the camera in step with it: both stop when SITL is frozen.
+                    if (frame.MsgId == GcsTelemetry.MsgHeartbeat && frame.CompId == 1)
+                        await _udp.SendAsync(Camera.Heartbeat(frame.SysId), _qgc, ct);
                 }
             }
         }
@@ -138,7 +142,9 @@ public sealed class GcsRouter : IAsyncDisposable
                 foreach (var frame in _qgcReader.Feed(r.Buffer))
                 {
                     if (_linkDropped) { FramesDropped++; continue; }
-                    await SendToSitlAsync(frame.Raw, ct);
+                    if (Camera.Answer(frame, _sitlSys) is { } replies)
+                        foreach (var reply in replies) await _udp.SendAsync(reply, _qgc, ct);
+                    else await SendToSitlAsync(frame.Raw, ct);
                 }
             }
         }
