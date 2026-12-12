@@ -69,11 +69,13 @@ public sealed record ImageryExtent(int MinZoom, int MaxZoom, double West, double
 
         // Bounds from the coarsest level: fewest files, same footprint.
         var z0 = zooms[0];
-        var tiles = Directory.GetDirectories(Path.Combine(root, z0.ToString()))
-            .SelectMany(xDir => Directory.GetFiles(xDir).Select(f => (
-                X: int.Parse(Path.GetFileName(xDir)),
-                Y: int.Parse(Path.GetFileNameWithoutExtension(f)))))
-            .ToList();
+        // Only files named like tiles: an interrupted or running tile build leaves others, such as *.png.tmp.
+        var tiles = new List<(int X, int Y)>();
+        foreach (var xDir in Directory.GetDirectories(Path.Combine(root, z0.ToString())))
+            if (int.TryParse(Path.GetFileName(xDir), out var x))
+                foreach (var f in Directory.GetFiles(xDir))
+                    if (f.EndsWith(".png") && int.TryParse(Path.GetFileNameWithoutExtension(f), out var y))
+                        tiles.Add((x, y));
         if (tiles.Count == 0) return null;
 
         double n = 1 << z0;
