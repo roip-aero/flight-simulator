@@ -20,7 +20,8 @@ public static class RuntimeEndpoints
     /// and <c>Gcs:Qgc:{n}</c> = "ip:port" for GCS n's QGC (default 127.0.0.1, UDP 14550 + n - 1).
     /// <c>Gcs:Ig:{n}</c> = "ip:port" is where GCS n's IG listens for CIGI; without it nothing is sent for that GCS.
     /// DIS output is off unless <c>Dis:Enabled</c> is true; <c>Dis:Address</c> (default broadcast), <c>Dis:Port</c> (3000)
-    /// and <c>Dis:ExerciseId</c> (1) say where it goes. Ground heights come from <c>Tiles:Root</c>/terrain.
+    /// and <c>Dis:ExerciseId</c> (1) say where it goes. Ground heights come from <c>Tiles:Root</c>/terrain, and
+    /// SITL's own terrain from <c>Sitl:Terrain</c> (default <c>Tiles:Root</c>/sitl).
     /// </summary>
     public static IServiceCollection AddRuntime(this IServiceCollection services, IConfiguration config)
     {
@@ -30,7 +31,11 @@ public static class RuntimeEndpoints
             var root = Path.GetFullPath(config["Sitl:Root"] ?? "../../sitl", env.ContentRootPath);
             IPEndPoint QgcFor(int gcsNumber) =>
                 IPEndPoint.TryParse(config[$"Gcs:Qgc:{gcsNumber}"] ?? "", out var ep) ? ep : new IPEndPoint(IPAddress.Loopback, 14550 + gcsNumber - 1);
-            return new SitlGcsSessionFactory(new SitlGcsOptions(root, QgcFor, config["Sitl:Executable"]));
+            var terrain = config["Sitl:Terrain"] is { } path
+                ? Path.GetFullPath(path, env.ContentRootPath)
+                : Path.Combine(TilesRoot(config, env), "sitl");
+            return new SitlGcsSessionFactory(new SitlGcsOptions(root, QgcFor, config["Sitl:Executable"],
+                terrain, sp.GetRequiredService<ITerrainHeight>()));
         });
         services.AddSingleton<ICigiLink>(_ => new UdpCigiLink(n =>
             IPEndPoint.TryParse(config[$"Gcs:Ig:{n}"] ?? "", out var ep) && ep.Port != 0 ? ep : null));
@@ -45,12 +50,15 @@ public static class RuntimeEndpoints
                 Port: int.TryParse(config["Dis:Port"], out var port) ? port : 3000))
             : new NullDisPublisher());
         services.AddSingleton<ITerrainHeight>(sp => new QuantizedMeshTerrain(Path.Combine(
-            Path.GetFullPath(config["Tiles:Root"] ?? "../../terrain/out", sp.GetRequiredService<IHostEnvironment>().ContentRootPath), "terrain")));
+            TilesRoot(config, sp.GetRequiredService<IHostEnvironment>()), "terrain")));
         services.AddSingleton<ClassRegistry>();
         services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
         services.AddHostedService<ClassBroadcaster>();
         return services;
     }
+
+    static string TilesRoot(IConfiguration config, IHostEnvironment env) =>
+        Path.GetFullPath(config["Tiles:Root"] ?? "../../terrain/out", env.ContentRootPath);
 
     public static IEndpointRouteBuilder MapRuntimeApi(this IEndpointRouteBuilder app)
     {

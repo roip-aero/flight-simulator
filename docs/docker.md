@@ -50,4 +50,4 @@ Open <http://localhost:5080> on PC A. Stop with `docker compose down`; lessons, 
 - **QGC** on the GCS PC listens on UDP 14550 (GCS 1), the default. GCS 2 and 3 are sent to 14551 and 14552.
 - **Tiles:** the IG reads `http://<PC A>:5080/tiles`. Allow TCP 5080 through PC A's firewall.
 - **DIS** is off, and its broadcasts would not leave Docker Desktop's network.
-- **SITL terrain data** is not mounted yet (S5b), so SITL flies over flat ground at home altitude.
+- **SITL terrain** is read from `terrain/out/sitl` (build it with `terrain/build_sitl_terrain.sh`), inside the same mount as the tiles. Without it SITL flies over flat ground.

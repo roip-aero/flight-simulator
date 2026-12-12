@@ -50,7 +50,7 @@ On Linux or in Docker (the `Dockerfile` does this, see [docs/docker.md](../docs/
 - **Gimbal messages are MAVLink 2 only** (pymavlink: `MAVLINK20=1`, dialect `ardupilotmega`).
 - **Serial-device names for `--serial5=sim:<name>:`**: `siyi_zt30`, `topotek`, `viewpro`, `avt_cm62_gimbal`. An unknown name causes a PANIC.
 - **The simulated gimbal is a separate MAVLink component (sysid 1, compid 154).** The router must forward its traffic.
-- **SITL has no terrain unless given terrain data**, so it flies over a flat earth at home altitude. Real terrain under the aircraft (AGL, collisions with the Tucson Mountains) needs SITL terrain files. Not done yet.
+- **Terrain:** `terrain/build_sitl_terrain.sh` turns the map's DEM into ArduPilot terrain files (`terrain/out/sitl/*.DAT`, 30 m spacing, matching `TERRAIN_SPACING` in `gcs.parm`; about 5 minutes for the full area). The host copies them into each SITL's run folder and takes home altitude from the same DEM, so ground height, AGL and collisions match what the maps draw. Without the files SITL flies over a flat earth at the lesson's home altitude. Set `Sitl:Terrain` to read them from somewhere else.
 
 ## Parameter reference (verified in this build)
 

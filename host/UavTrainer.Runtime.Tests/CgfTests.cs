@@ -160,3 +160,22 @@ public class CgfTests
         file.Write(b.ToArray());
     }
 }
+
+public class SitlHomeAltitudeTests
+{
+    static readonly UavTrainer.Lessons.HomePosition Home = new("KAVQ", 32.4113, -111.2183, 619, 120);
+
+    [Fact]
+    public void Home_sits_on_the_map_only_when_sitl_flies_over_the_same_terrain()
+    {
+        var files = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            Assert.Equal(619, SitlGcsSessionFactory.HomeAltitude(Home, files, new Flat(615.6)));
+            File.WriteAllText(Path.Combine(files, "N32W112.DAT"), "");
+            Assert.Equal(615.6, SitlGcsSessionFactory.HomeAltitude(Home, files, new Flat(615.6)));
+            Assert.Equal(619, SitlGcsSessionFactory.HomeAltitude(Home, files, null));
+        }
+        finally { Directory.Delete(files, recursive: true); }
+    }
+}

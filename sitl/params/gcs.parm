@@ -19,3 +19,8 @@ MNT1_YAW_MAX     160
 # Warning only: BATT_FS_LOW_ACT stays 0 and the trainee decides what to do. SIM_BATT_VOLTAGE drives it.
 BATT_MONITOR     4
 BATT_LOW_VOLT    10.8
+
+# SITL terrain, from the same DEM as the maps (terrain/build_sitl_terrain.sh). SPACING must match the generator.
+# OPTIONS 1: never ask QGC to download terrain, which would fill gaps with data the maps don't show.
+TERRAIN_SPACING  30
+TERRAIN_OPTIONS  1

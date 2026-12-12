@@ -121,3 +121,37 @@ public class GcsLaunchPlanTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => launcher.StartAsync(GcsConfig.ForInstance(8)));
     }
 }
+
+public class SitlTerrainTests : IDisposable
+{
+    readonly string _root = Directory.CreateTempSubdirectory().FullName;
+    string Source => Path.Combine(_root, "out");
+    string Run => Path.Combine(_root, "gcs0");
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
+    [Fact]
+    public void Each_start_gets_a_fresh_copy_of_the_terrain_files()
+    {
+        Directory.CreateDirectory(Source);
+        Directory.CreateDirectory(Path.Combine(Run, "terrain"));
+        File.WriteAllText(Path.Combine(Source, "N32W112.DAT"), "new");
+        File.WriteAllText(Path.Combine(Run, "terrain", "N31W112.DAT"), "left over");
+
+        GcsLaunchPlan.CopyTerrain(Source, Run);
+
+        var copied = Assert.Single(Directory.GetFiles(Path.Combine(Run, "terrain")));
+        Assert.Equal("new", File.ReadAllText(copied));
+    }
+
+    [Fact]
+    public void Without_terrain_files_old_data_is_removed()
+    {
+        Directory.CreateDirectory(Path.Combine(Run, "terrain"));
+
+        GcsLaunchPlan.CopyTerrain(Source, Run);
+
+        Assert.False(Directory.Exists(Path.Combine(Run, "terrain")));
+        Assert.False(GcsLaunchPlan.HasTerrain(null));
+    }
+}

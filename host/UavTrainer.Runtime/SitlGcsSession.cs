@@ -5,7 +5,10 @@ using UavTrainer.Sitl;
 
 namespace UavTrainer.Runtime;
 
-public sealed record SitlGcsOptions(string SitlRoot, Func<int, IPEndPoint> QgcForGcs, string? Executable = null);
+/// <param name="TerrainFiles">SITL terrain files (terrain/out/sitl); without them SITL's ground is flat.</param>
+/// <param name="Ground">Heights from the map tiles, built from the same DEM as <paramref name="TerrainFiles"/>.</param>
+public sealed record SitlGcsOptions(string SitlRoot, Func<int, IPEndPoint> QgcForGcs, string? Executable = null,
+    string? TerrainFiles = null, ITerrainHeight? Ground = null);
 
 /// <summary>Starts a real SITL per GCS plus its MAVLink router.</summary>
 public sealed class SitlGcsSessionFactory : IGcsSessionFactory, IAsyncDisposable
@@ -16,13 +19,20 @@ public sealed class SitlGcsSessionFactory : IGcsSessionFactory, IAsyncDisposable
     public SitlGcsSessionFactory(SitlGcsOptions options)
     {
         _options = options;
-        _launcher = new GcsLauncher(options.SitlRoot, options.Executable);
+        _launcher = new GcsLauncher(options.SitlRoot, options.Executable, options.TerrainFiles);
     }
+
+    /// <summary>
+    /// Home altitude for SITL. Over terrain, SITL's ground is home altitude plus the height difference from home,
+    /// so home must sit at the map's height there or the whole flight is offset from what the IG draws.
+    /// </summary>
+    public static double HomeAltitude(Lessons.HomePosition home, string? terrainFiles, ITerrainHeight? ground) =>
+        GcsLaunchPlan.HasTerrain(terrainFiles) ? ground?.HeightAt(home.Lat, home.Lon) ?? home.AltMslM : home.AltMslM;
 
     public async Task<IGcsSession> StartAsync(ClassGcs gcs, Lesson lesson, CancellationToken ct = default)
     {
         var h = lesson.Home;
-        var config = new GcsConfig(gcs.SitlInstance, gcs.SysId, new Sitl.HomePosition(h.Lat, h.Lon, h.AltMslM, h.HeadingDeg));
+        var config = new GcsConfig(gcs.SitlInstance, gcs.SysId, new Sitl.HomePosition(h.Lat, h.Lon, HomeAltitude(h, _options.TerrainFiles, _options.Ground), h.HeadingDeg));
         var process = await _launcher.StartAsync(config, wipe: true, ct: ct);
         var router = new GcsRouter(process.Stream, new GcsRouterOptions(_options.QgcForGcs(gcs.Number)));
         router.Start();

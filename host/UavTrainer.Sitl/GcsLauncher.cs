@@ -11,11 +11,14 @@ public sealed class GcsLauncher : IAsyncDisposable
     readonly ConcurrentDictionary<int, GcsProcess> _gcs = new();
 
     readonly string? _executable;
+    readonly string? _terrainFiles;
 
     /// <param name="sitlRoot">The <c>sitl/</c> folder (params, run dirs, default binary).</param>
     /// <param name="executable">SITL binary; null uses <c>UAVTRAINER_SITL_EXE</c>, then the pinned Windows build.</param>
-    public GcsLauncher(string sitlRoot, string? executable = null)
+    /// <param name="terrainFiles">Folder of SITL terrain files to fly over; null or empty means flat ground.</param>
+    public GcsLauncher(string sitlRoot, string? executable = null, string? terrainFiles = null)
     {
+        _terrainFiles = terrainFiles;
         _sitlRoot = Path.GetFullPath(sitlRoot);
         _executable = executable;
     }
@@ -29,6 +32,7 @@ public sealed class GcsLauncher : IAsyncDisposable
 
         var plan = GcsLaunchPlan.Create(gcs, _sitlRoot, wipe, _executable);
         Directory.CreateDirectory(plan.WorkingDirectory);
+        GcsLaunchPlan.CopyTerrain(_terrainFiles, plan.WorkingDirectory);
         await File.WriteAllTextAsync(Path.Combine(plan.WorkingDirectory, plan.DefaultsFileName), plan.DefaultsContent, ct);
 
         var info = new ProcessStartInfo(plan.Executable)

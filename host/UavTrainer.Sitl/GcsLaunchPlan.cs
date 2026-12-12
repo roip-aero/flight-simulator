@@ -30,6 +30,24 @@ public sealed record GcsLaunchPlan(
         return Path.GetFullPath(path, sitlRoot);
     }
 
+    /// <summary>
+    /// Gives a SITL its own copy of the terrain files (ArduPilot opens them read-write, and reads them from
+    /// <c>terrain/</c> in its working directory). Nothing happens without files: SITL's ground is then flat.
+    /// </summary>
+    public static void CopyTerrain(string? terrainFiles, string workingDirectory)
+    {
+        var to = Path.Combine(workingDirectory, "terrain");
+        if (Directory.Exists(to)) Directory.Delete(to, recursive: true); // never fly on an older build's data
+        if (!HasTerrain(terrainFiles)) return;
+        Directory.CreateDirectory(to);
+        foreach (var file in Directory.EnumerateFiles(terrainFiles!, "*.DAT"))
+            File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
+    }
+
+    /// <summary>True if the folder holds SITL terrain files (made by terrain/build_sitl_terrain.sh).</summary>
+    public static bool HasTerrain(string? terrainFiles) =>
+        Directory.Exists(terrainFiles) && Directory.EnumerateFiles(terrainFiles, "*.DAT").Any();
+
     public static GcsLaunchPlan Create(GcsConfig gcs, string sitlRoot, bool wipe = false, string? executable = null)
     {
         string Read(string name) => File.ReadAllText(Path.Combine(sitlRoot, "params", name));
