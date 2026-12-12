@@ -48,10 +48,14 @@ fi
 
 if stage imagery; then
 echo "== Imagery: RGB mosaic + XYZ tiles (z10..$max_zoom)"
-rm -rf "$here/out/imagery"
+# RESUME=1 keeps existing tiles and only fills in missing ones (after an interrupted run).
+# gdal2tiles' process pool stalled here on Docker Desktop's Windows file share, so use
+# 'gdal raster tile' with threads instead.
+[[ "${RESUME:-0}" == 1 ]] && resume=--resume || { resume=; rm -rf "$here/out/imagery"; }
 run "$gdal" bash -c "
   gdalbuildvrt -overwrite -b 1 -b 2 -b 3 data/work/naip_rgb.vrt data/raw/naip_*.tif &&
-  gdal2tiles.py --xyz -z 10-$max_zoom -r average --processes=\$(nproc) --webviewer=none \
+  gdal raster tile --min-zoom 10 --max-zoom $max_zoom -r average --convention xyz \
+    --skip-blank --webviewer none --parallel-method thread -j ALL_CPUS $resume \
     data/work/naip_rgb.vrt out/imagery"
 fi
 
