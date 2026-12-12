@@ -3,13 +3,16 @@
 #include "Cigi/CigiReceiver.h"
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "IgWeather.h"
 #include "IgGameMode.generated.h"
 
 class ACameraActor;
 class ACesiumGeoreference;
 class ACesiumSunSky;
 class AIgEntity;
+class UExponentialHeightFogComponent;
 class UMaterialInstanceDynamic;
+class UVolumetricCloudComponent;
 
 /**
  * The whole IG: builds the Marana scene from the host's tiles, then follows the host's CIGI messages.
@@ -31,6 +34,8 @@ private:
 	void UpdateEntities(const Cigi::Message& Message);
 	void UpdateCamera(const Cigi::Message& Message);
 	void UpdateSensor(Cigi::Sensor Sensor);
+	void UpdateWeather(const IgWeather::Scene& Weather);
+	void UpdatePostProcess();
 	void UpdateSun(const Cigi::Celestial& Time);
 
 	UPROPERTY(Config)
@@ -57,9 +62,18 @@ private:
 	UPROPERTY()
 	TObjectPtr<UMaterialInstanceDynamic> Infrared;
 	UPROPERTY()
+	TObjectPtr<UExponentialHeightFogComponent> Fog;
+	UPROPERTY()
+	TObjectPtr<UVolumetricCloudComponent> Clouds;
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> CloudMaterial;
+	UPROPERTY()
+	TObjectPtr<UMaterialInstanceDynamic> Rain;
+	UPROPERTY()
 	TMap<int32, TObjectPtr<AIgEntity>> Entities;
 
 	FCigiReceiver Receiver;
 	int32 OwnEntityId = 0;
 	Cigi::Sensor ShownSensor = Cigi::Sensor::Daylight;
+	IgWeather::Scene ShownWeather;
 };

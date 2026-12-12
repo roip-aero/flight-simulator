@@ -6,6 +6,9 @@
 #include "CesiumGeoreference.h"
 #include "CesiumSunSky.h"
 #include "CesiumUrlTemplateRasterOverlay.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/VolumetricCloudComponent.h"
+#include "Engine/ExponentialHeightFog.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "IgEntity.h"
@@ -68,6 +71,27 @@ void AIgGameMode::BuildScene()
 	UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Ig/M_Infrared.M_Infrared"));
 	if (Material) Infrared = UMaterialInstanceDynamic::Create(Material, this);
 	else UE_LOG(LogIg, Error, TEXT("No infrared material, so IR will look like daylight. Run Scripts/make_infrared_material.py (README)."));
+
+	// The same fog at any height the UAV flies at.
+	Fog = World->SpawnActor<AExponentialHeightFog>()->GetComponent();
+	Fog->SetFogHeightFalloff(0.001f);
+
+	Clouds = World->SpawnActor<AVolumetricCloud>()->FindComponentByClass<UVolumetricCloudComponent>();
+	Clouds->SetVisibility(false);
+
+	// Made by Scripts/make_weather_materials.py
+	Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Ig/M_Clouds.M_Clouds"));
+	if (Material)
+	{
+		CloudMaterial = UMaterialInstanceDynamic::Create(Material, this);
+		Clouds->SetMaterial(CloudMaterial);
+	}
+	else UE_LOG(LogIg, Error, TEXT("No cloud material, so there will be no clouds. Run Scripts/make_weather_materials.py (README)."));
+	Material = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Ig/M_Rain.M_Rain"));
+	if (Material) Rain = UMaterialInstanceDynamic::Create(Material, this);
+	else UE_LOG(LogIg, Error, TEXT("No rain material, so rain will not show. Run Scripts/make_weather_materials.py (README)."));
+
+	UpdateWeather(IgWeather::From(Cigi::Message())); // clear until the host says otherwise
 }
 
 void AIgGameMode::Tick(float DeltaSeconds)
@@ -87,8 +111,10 @@ void AIgGameMode::Apply(const Cigi::Message& Message)
 	UpdateCamera(Message);
 	UpdateSensor(Message.PayloadSensor);
 	if (Message.Time) UpdateSun(*Message.Time);
+	const IgWeather::Scene Weather = IgWeather::From(Message);
+	if (!(Weather == ShownWeather)) UpdateWeather(Weather);
 	// Pause needs nothing: the host keeps sending the same positions, and nothing here moves by itself.
-	// Clouds, fog and rain are G5; camera failure is G7.
+	// Camera failure is G7.
 }
 
 void AIgGameMode::UpdateEntities(const Cigi::Message& Message)
@@ -142,13 +168,39 @@ void AIgGameMode::UpdateSensor(Cigi::Sensor Sensor)
 {
 	if (Sensor == ShownSensor) return;
 	ShownSensor = Sensor;
-	if (!Infrared) return;
+	UpdatePostProcess();
+}
 
+void AIgGameMode::UpdateWeather(const IgWeather::Scene& Weather)
+{
+	ShownWeather = Weather;
+	Fog->SetFogDensity(Weather.FogDensity);
+
+	Clouds->SetVisibility(Weather.bClouds && CloudMaterial);
+	if (Weather.bClouds && CloudMaterial)
+	{
+		CloudMaterial->SetScalarParameterValue(TEXT("Coverage"), Weather.CloudCoverage);
+		Clouds->SetLayerBottomAltitude(Weather.CloudBottomKm);
+		Clouds->SetLayerHeight(Weather.CloudHeightKm);
+	}
+	UpdatePostProcess();
+}
+
+/** The camera's post-process materials: IR, then rain over it. */
+void AIgGameMode::UpdatePostProcess()
+{
 	FPostProcessSettings& Picture = PayloadCamera->GetCameraComponent()->PostProcessSettings;
 	Picture.WeightedBlendables.Array.Reset();
-	if (Sensor == Cigi::Sensor::Daylight) return;
-	Infrared->SetScalarParameterValue(TEXT("BlackHot"), Sensor == Cigi::Sensor::IrBlackHot ? 1.f : 0.f);
-	Picture.AddBlendable(Infrared, 1);
+	if (Infrared && ShownSensor != Cigi::Sensor::Daylight)
+	{
+		Infrared->SetScalarParameterValue(TEXT("BlackHot"), ShownSensor == Cigi::Sensor::IrBlackHot ? 1.f : 0.f);
+		Picture.AddBlendable(Infrared, 1);
+	}
+	if (Rain && ShownWeather.Rain > 0)
+	{
+		Rain->SetScalarParameterValue(TEXT("Amount"), ShownWeather.Rain);
+		Picture.AddBlendable(Rain, 1);
+	}
 }
 
 void AIgGameMode::UpdateSun(const Cigi::Celestial& Time)

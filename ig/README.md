@@ -14,10 +14,14 @@ Renders the **Payload** view of one GCS: Marana from the host's tiles, with the 
 
 Right-click `UavTrainerIg.uproject` → *Generate Visual Studio project files*, build `Development Editor`, open the project and press Play. The level is empty on purpose: `AIgGameMode` builds the scene in C++.
 
-IR needs a material that is not in git yet. Make it once, then commit `Content/Ig/M_Infrared.uasset`:
+IR, clouds and rain need materials that are not in git yet. Make them once, then commit `Content/Ig/*.uasset`:
 
 ```powershell
 & "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\ig\UavTrainerIg.uproject" -run=pythonscript -script="$PWD\ig\Scripts\make_infrared_material.py"
+```
+
+```powershell
+& "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$PWD\ig\UavTrainerIg.uproject" -run=pythonscript -script="$PWD\ig\Scripts\make_weather_materials.py"
 ```
 
 Settings are in `Config/DefaultGame.ini`. `-TilesUrl=http://<PC A>:5080/tiles` and `-CigiPort=8004` override them on the command line; `demo/start-gcs-pc.ps1` passes the first one.
@@ -30,10 +34,16 @@ On the host, set `Gcs:Ig:1` (or `IG_IP` for Docker) to this PC's address, and st
 |---|---|
 | `Source/UavTrainerIg/Cigi/CigiDecoder.*` | Datagram → `Cigi::Message`. No Unreal types |
 | `Source/UavTrainerIg/Cigi/CigiReceiver.*` | UDP socket; keeps the newest message |
-| `Source/UavTrainerIg/IgGameMode.*` | Builds the scene, moves entities, camera (with zoom and IR) and sun |
+| `Source/UavTrainerIg/IgGameMode.*` | Builds the scene, moves entities, camera (with zoom and IR), sun and weather |
+| `Source/UavTrainerIg/IgWeather.h` | CIGI weather → fog density, cloud layer, rain. No Unreal types |
 | `Source/UavTrainerIg/IgEntity.*` | A UAV, vehicle or person: a box until T5 brings models |
 | `Scripts/make_infrared_material.py` | Makes the IR post-process material |
+| `Scripts/make_weather_materials.py` | Makes the cloud and rain materials |
 | `tests/` | Decoder tests |
+
+## Weather
+
+Visibility drives the height fog, the cloud layer drives a volumetric cloud (coverage and base above mean sea level), and rain is streaks drawn over the picture: a post-process material rather than the Niagara system the spec names, so that no hand-made asset is needed. Time of day moves the sun.
 
 ## Decoder tests
 
@@ -63,3 +73,5 @@ g++ -std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined ig/tests/CigiD
 8. Ending the class removes the entities, and starting another works without restarting the IG.
 9. Positions arrive 20 times a second and are not smoothed. If the video judders, interpolate between the last two messages.
 10. It also works as a packaged build, not just in the editor.
+11. Fog added live is grey or white, not black, and at 2000 m visibility things 2 km away are barely visible.
+12. Clouds appear at the lesson's base, and more cover means more cloud. Rain falls down the picture, in IR too.

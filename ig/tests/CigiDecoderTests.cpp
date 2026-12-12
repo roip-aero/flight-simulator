@@ -1,7 +1,9 @@
 // Runs without Unreal: ig\tests\run.ps1. class-frame.bin is written by the host's encoder and checked by its tests
 // (CigiMessageTests.The_ig_test_frame_is_current), so both ends are held to the same bytes.
 #include "../Source/UavTrainerIg/Cigi/CigiDecoder.h"
+#include "../Source/UavTrainerIg/IgWeather.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -100,6 +102,38 @@ static void SkipsUnknownPackets(const Bytes& Frame)
 	CHECK(M.Entities.size() == 2);
 }
 
+static void TurnsWeatherIntoAScene(const Bytes& Frame)
+{
+	const auto Near = [](float A, float B) { return std::fabs(A - B) < 1e-5f; };
+
+	const IgWeather::Scene Clear = IgWeather::From(Cigi::Message());
+	CHECK(Near(Clear.FogDensity, 43.28f / 20000) && !Clear.bClouds && Clear.Rain == 0);
+
+	Cigi::Message M;
+	CHECK(Decode(Frame, M) == nullptr);
+	const IgWeather::Scene Lesson = IgWeather::From(M);
+	CHECK(Near(Lesson.FogDensity, 43.28f / 2000)); // 2 km visibility
+	CHECK(Lesson.bClouds && Near(Lesson.CloudCoverage, 0.4f));
+	CHECK(Near(Lesson.CloudBottomKm, 3) && Near(Lesson.CloudHeightKm, 0.5f));
+	CHECK(Lesson.Rain == 0); // the layer is there but switched off
+	CHECK(Lesson == IgWeather::From(M) && !(Lesson == Clear));
+
+	M.Rain.bEnabled = true;
+	M.Rain.CoveragePct = 100;
+	CHECK(IgWeather::From(M).Rain == 1);
+
+	M.Cloud.CoveragePct = 0;
+	CHECK(!IgWeather::From(M).bClouds);
+
+	const float Nan = std::numeric_limits<float>::quiet_NaN();
+	M.Air->VisibilityM = Nan;
+	M.Cloud.CoveragePct = Nan;
+	M.Rain.CoveragePct = Nan;
+	const IgWeather::Scene Broken = IgWeather::From(M);
+	CHECK(Broken.FogDensity == Clear.FogDensity && !Broken.bClouds && Broken.Rain == 0);
+	CHECK(Near(IgWeather::FogDensity(0), 43.28f / 50)); // as thick as it gets
+}
+
 static void GateDropsLateAndRepeatedFrames()
 {
 	Cigi::FrameGate Gate;
@@ -127,6 +161,7 @@ int main(int Count, char** Arguments)
 	RejectsEveryTruncation(Frame);
 	RejectsWhatIsNotOurs(Frame);
 	SkipsUnknownPackets(Frame);
+	TurnsWeatherIntoAScene(Frame);
 	GateDropsLateAndRepeatedFrames();
 
 	std::printf(Failures == 0 ? "All CIGI decoder tests passed.\n" : "%d check(s) failed.\n", Failures);
