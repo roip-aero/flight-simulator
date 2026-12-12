@@ -42,11 +42,17 @@ public static class RuntimeEndpoints
         services.AddSingleton<ITerrainHeight>(sp => new QuantizedMeshTerrain(Path.Combine(
             Path.GetFullPath(config["Tiles:Root"] ?? "../../terrain/out", sp.GetRequiredService<IHostEnvironment>().ContentRootPath), "terrain")));
         services.AddSingleton<ClassRegistry>();
+        services.AddSignalR().AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+        services.AddHostedService<ClassBroadcaster>();
         return services;
     }
 
     public static IEndpointRouteBuilder MapRuntimeApi(this IEndpointRouteBuilder app)
     {
+        app.MapHub<ClassHub>("/hubs/class");
+        // Lets a reloaded instructor app find the class that is still running.
+        app.MapGet("/api/live", (ClassRegistry reg) => reg.Live.Select(r => r.Live()));
+
         var g = app.MapGroup("/api/classes/{id:guid}");
 
         g.MapPost("start", async (Guid id, ClassRegistry reg, CancellationToken ct) =>

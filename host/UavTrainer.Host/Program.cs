@@ -4,7 +4,6 @@ using UavTrainer.Lessons;
 using UavTrainer.Runtime;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddSignalR();
 builder.Services.AddLessons(builder.Configuration);
 builder.Services.AddRuntime(builder.Configuration);
 
@@ -40,7 +39,6 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.MapGet("/api/health", () => new { status = "ok", terrain = hasTerrain, imagery });
-app.MapHub<ClassHub>("/hubs/class");
 app.MapLessonApi();
 app.MapRuntimeApi();
 app.MapFallbackToFile("index.html");
@@ -86,6 +84,3 @@ public sealed record ImageryExtent(int MinZoom, int MaxZoom, double West, double
             East: Lon(tiles.Max(t => t.X) + 1), North: Lat(tiles.Min(t => t.Y)));
     }
 }
-
-/// <summary>Live channel between the host and the instructor app (telemetry out, commands in).</summary>
-public sealed class ClassHub : Microsoft.AspNetCore.SignalR.Hub;

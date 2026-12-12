@@ -17,6 +17,8 @@ public sealed class ClassRuntime : IAsyncDisposable
     readonly CgfRunner _cgf;
     readonly SemaphoreSlim _gate = new(1, 1);
     readonly Dictionary<int, IGcsSession> _gcs = new();
+    // The same sessions in GCS order, for readers that don't hold the gate (live view, recorder, DIS).
+    volatile IGcsSession[] _sessions = [];
     readonly Dictionary<Guid, ActiveMalfunction> _active = new();
     readonly HashSet<Guid> _fired = new();
     readonly List<RuntimeEvent> _events = new();
@@ -64,6 +66,7 @@ public sealed class ClassRuntime : IAsyncDisposable
                 throw attempts.First(t => !t.IsCompletedSuccessfully).Exception!.InnerExceptions[0];
             }
             foreach (var s in started) _gcs[s.Gcs.Number] = s;
+            _sessions = started.OrderBy(s => s.Gcs.Number).ToArray();
 
             await ApplyWeatherAsync(ct);
             _startedUtc = DateTime.UtcNow;
@@ -117,6 +120,7 @@ public sealed class ClassRuntime : IAsyncDisposable
             Clock.Pause();
             var wasLive = State is ClassState.Running or ClassState.Paused;
             State = ClassState.Ended;
+            _sessions = [];
             foreach (var s in _gcs.Values) await s.DisposeAsync();
             _gcs.Clear();
             _active.Clear();
@@ -262,7 +266,7 @@ public sealed class ClassRuntime : IAsyncDisposable
         LiveGcs(), ActiveMalfunctions, Weather, _cgf.States);
 
     List<GcsLive> LiveGcs() =>
-        _gcs.Values.OrderBy(s => s.Gcs.Number).Select(s => new GcsLive(s.Gcs.Number, s.Telemetry, s.LinkDropped)).ToList();
+        _sessions.Select(s => new GcsLive(s.Gcs.Number, s.Telemetry, s.LinkDropped)).ToList();
 
     void Persist()
     {

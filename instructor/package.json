@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test test/lesson.test.ts"
+    "test": "node --test test/lesson.test.ts test/live.test.ts"
   },
   "dependencies": {
     "@microsoft/signalr": "^11.0.0",

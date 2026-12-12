@@ -13,6 +13,9 @@ public sealed class ClassRegistry(LessonStore store, IGcsSessionFactory gcs, IMa
 
     readonly ConcurrentDictionary<Guid, ClassDisFeed> _feeds = new();
 
+    /// <summary>The classes running or paused right now.</summary>
+    public IReadOnlyList<ClassRuntime> Live => _live.Values.Where(r => r.State is ClassState.Running or ClassState.Paused).ToList();
+
     public ClassRuntime? Get(Guid id) => _live.TryGetValue(id, out var r) ? r : null;
 
     /// <summary>Starts a class that was created but not started. Throws if it is unknown or already started.</summary>

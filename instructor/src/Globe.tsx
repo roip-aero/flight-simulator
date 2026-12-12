@@ -5,6 +5,9 @@ import {
   Cartographic,
   CesiumTerrainProvider,
   Color,
+  ConstantPositionProperty,
+  ConstantProperty,
+  Entity,
   EllipsoidTerrainProvider,
   HeightReference,
   ImageryLayer,
@@ -21,7 +24,6 @@ import {
   Viewer,
 } from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
-import type { CgfEntity, Home } from './lesson.ts'
 
 // Air-gapped: never talk to Cesium ion.
 Ion.defaultAccessToken = ''
@@ -48,17 +50,35 @@ function localImagery(extent: ImageryExtent) {
   )
 }
 
-type Props = {
-  health: Health | null
-  lessonKey: number
-  home: Home | null
-  entities: CgfEntity[]
-  activeEntity: string | null
-  /** While set, the pointer is a crosshair and clicks on the map are reported. */
-  onPick: ((p: MapPoint) => void) | null
+/** A labelled dot. Without `altM` it sits on the ground. */
+export type Marker = { id: string; lat: number; lon: number; altM?: number; text: string; color: MapColor; size: number; labelBelow?: boolean }
+/** A path. Points without `altM` are drawn at the `groundM` height. */
+export type Line = { id: string; points: { lat: number; lon: number; altM?: number }[]; color: MapColor }
+export type MapColor = 'white' | 'orange' | 'yellow' | 'cyan' | 'magenta' | 'lime'
+
+const COLORS: Record<MapColor, Color> = {
+  white: Color.WHITE,
+  orange: Color.ORANGE,
+  yellow: Color.YELLOW,
+  cyan: Color.CYAN,
+  magenta: Color.MAGENTA,
+  lime: Color.LIME,
 }
 
-export default function Globe({ health, lessonKey, home, entities, activeEntity, onPick }: Props) {
+type Props = {
+  health: Health | null
+  /** The camera moves to `center` when this changes, and not otherwise. */
+  viewKey: string
+  center: { lat: number; lon: number }
+  markers: Marker[]
+  lines: Line[]
+  /** Ground height here, metres AMSL, for lines that follow the ground. */
+  groundM: number
+  /** While set, the pointer is a crosshair and clicks on the map are reported. */
+  onPick?: ((p: MapPoint) => void) | null
+}
+
+export default function Globe({ health, viewKey, center, markers, lines, groundM, onPick = null }: Props) {
   const container = useRef<HTMLDivElement>(null)
   const [viewer, setViewer] = useState<Viewer | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -106,37 +126,69 @@ export default function Globe({ health, lessonKey, home, entities, activeEntity,
     }
   }, [health])
 
-  // Move the camera when another lesson opens, not on every edit.
-  const homeRef = useRef(home)
+  const centerRef = useRef(center)
   useEffect(() => {
-    homeRef.current = home
+    centerRef.current = center
   })
   useEffect(() => {
-    const h = homeRef.current
-    viewer?.camera.setView({
-      destination: Cartesian3.fromDegrees(h?.lon ?? -111.2183, h?.lat ?? 32.4113, 6000),
-    })
-  }, [viewer, lessonKey])
+    const c = centerRef.current
+    viewer?.camera.setView({ destination: Cartesian3.fromDegrees(c.lon, c.lat, 6000) })
+  }, [viewer, viewKey])
 
+  // Entities are kept by id and updated in place: re-adding them several times a second makes them flicker.
+  const drawn = useRef(new Map<string, { look: string; at: unknown; entity: Entity }>())
+  useEffect(() => {
+    const map = drawn.current
+    return () => map.clear()
+  }, [viewer])
   useEffect(() => {
     if (!viewer || viewer.isDestroyed()) return
-    viewer.entities.removeAll()
-    if (home) addMarker(viewer, home.lat, home.lon, `Home · ${home.name}`, Color.WHITE, 12)
-    for (const e of entities) {
-      const color = e.id === activeEntity ? Color.YELLOW : Color.ORANGE
-      e.path.forEach((p, i) => addMarker(viewer, p.lat, p.lon, i === 0 ? e.name : '', color, i === 0 ? 11 : 7))
-      if (e.path.length > 1) {
-        viewer.entities.add({
-          polyline: {
-            positions: e.path.map((p) => Cartesian3.fromDegrees(p.lon, p.lat)),
-            width: 3,
-            material: color,
-            clampToGround: true,
-          },
-        })
+    const unused = new Set(drawn.current.keys())
+    // `at` says where the shape is. It is only rewritten when that changes: a ground line that is rewritten
+    // several times a second never finishes drawing.
+    const put = (id: string, look: string, at: unknown, create: () => Entity.ConstructorOptions, move: (e: Entity) => void) => {
+      unused.delete(id)
+      const old = drawn.current.get(id)
+      if (old?.look === look) {
+        if (old.at !== at) move(old.entity)
+        old.at = at
+        return
       }
+      if (old) viewer.entities.remove(old.entity)
+      drawn.current.set(id, { look, at, entity: viewer.entities.add(create()) })
     }
-  }, [viewer, home, entities, activeEntity])
+    for (const m of markers) {
+      const position = () => Cartesian3.fromDegrees(m.lon, m.lat, m.altM ?? 0)
+      put(
+        `m:${m.id}`,
+        `${m.text}|${m.color}|${m.size}|${m.altM === undefined}|${m.labelBelow}`,
+        `${m.lat},${m.lon},${m.altM}`,
+        () => marker(position(), m),
+        (e) => {
+          e.position = new ConstantPositionProperty(position())
+        },
+      )
+    }
+    for (const l of lines) {
+      if (l.points.length < 2) continue
+      const positions = () => l.points.map((p) => Cartesian3.fromDegrees(p.lon, p.lat, p.altM ?? groundM))
+      put(
+        `l:${l.id}`,
+        `${l.color}|${groundM}`,
+        l.points,
+        // Not draped on the terrain (Cesium's ground lines can stay undrawn while tiles stream in); instead the
+        // line also shows where terrain is above it, which from overhead puts it in the same place.
+        () => ({ polyline: { positions: positions(), width: 3, material: COLORS[l.color], depthFailMaterial: COLORS[l.color] } }),
+        (e) => {
+          e.polyline!.positions = new ConstantProperty(positions())
+        },
+      )
+    }
+    for (const id of unused) {
+      viewer.entities.remove(drawn.current.get(id)!.entity)
+      drawn.current.delete(id)
+    }
+  }, [viewer, markers, lines, groundM])
 
   const picking = onPick !== null
   const pickRef = useRef(onPick)
@@ -176,28 +228,29 @@ export default function Globe({ health, lessonKey, home, entities, activeEntity,
 
 const round = (v: number, digits: number) => Math.round(v * 10 ** digits) / 10 ** digits
 
-function addMarker(viewer: Viewer, lat: number, lon: number, text: string, color: Color, size: number) {
-  viewer.entities.add({
-    position: Cartesian3.fromDegrees(lon, lat),
+function marker(position: Cartesian3, m: Marker): Entity.ConstructorOptions {
+  const heightReference = m.altM === undefined ? HeightReference.CLAMP_TO_GROUND : HeightReference.NONE
+  return {
+    position,
     point: {
-      pixelSize: size,
-      color,
+      pixelSize: m.size,
+      color: COLORS[m.color],
       outlineColor: Color.BLACK,
       outlineWidth: 2,
-      heightReference: HeightReference.CLAMP_TO_GROUND,
+      heightReference,
       disableDepthTestDistance: Number.POSITIVE_INFINITY,
     },
-    label: text
+    label: m.text
       ? {
-          text,
+          text: m.text,
           font: '13px system-ui, sans-serif',
           style: LabelStyle.FILL_AND_OUTLINE,
           outlineWidth: 3,
-          verticalOrigin: VerticalOrigin.BOTTOM,
-          pixelOffset: new Cartesian2(0, -12),
-          heightReference: HeightReference.CLAMP_TO_GROUND,
+          verticalOrigin: m.labelBelow ? VerticalOrigin.TOP : VerticalOrigin.BOTTOM,
+          pixelOffset: new Cartesian2(0, m.labelBelow ? 12 : -12),
+          heightReference,
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
         }
       : undefined,
-  })
+  }
 }

@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ApiError, createLesson, deleteLesson, exportUrl, importLesson, listLessons, updateLesson } from './api.ts'
-import Globe, { type Health, type MapPoint } from './Globe.tsx'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ApiError, createClass, createLesson, deleteLesson, exportUrl, importLesson, listLessons, startClass, updateLesson } from './api.ts'
+import ConfirmDialog, { type Confirm } from './ConfirmDialog.tsx'
+import { SelectField } from './fields.tsx'
+import Globe, { type Health, type Line, type MapPoint, type Marker } from './Globe.tsx'
 import Inspector, { type MapMode } from './Inspector.tsx'
-import { EMPTY_ID, newLesson, type Lesson } from './lesson.ts'
+import { EMPTY_ID, MAX_GCS, newLesson, type Lesson } from './lesson.ts'
 import './App.css'
 
 const errorsOf = (e: unknown) => (e instanceof ApiError ? e.errors : [String(e)])
 
-type Confirm = { title: string; action: string; run: () => void }
+type Props = { health: Health | null; hostError: boolean; onStarted: (classId: string) => void }
 
-export default function App() {
-  const [health, setHealth] = useState<Health | null>(null)
+export default function App({ health, hostError, onStarted }: Props) {
+  const [gcsCount, setGcsCount] = useState('1')
+  const [starting, setStarting] = useState(false)
   const [lessons, setLessons] = useState<Lesson[]>([])
   const [draft, setDraft] = useState<Lesson | null>(null)
   const [dirty, setDirty] = useState(false)
@@ -30,10 +33,6 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((r) => r.json())
-      .then(setHealth)
-      .catch(() => setErrors(['Cannot reach the host. Check that it is running.']))
     listLessons().then(setLessons, (e) => setErrors(errorsOf(e)))
   }, [])
 
@@ -94,6 +93,21 @@ export default function App() {
       open(lesson)
     })
 
+  const start = () => {
+    if (!draft) return
+    const id = draft.id
+    setStarting(true)
+    void run(async () => {
+      try {
+        const cls = await createClass(id, Number(gcsCount))
+        await startClass(cls.id)
+        onStarted(cls.id)
+      } finally {
+        setStarting(false)
+      }
+    })
+  }
+
   const edit = (lesson: Lesson) => {
     setDraft(lesson)
     setDirty(true)
@@ -137,6 +151,30 @@ export default function App() {
   }, [dirty])
 
   const drawing = mode?.type === 'path' ? draft?.cgfEntities.find((e) => e.id === mode.entityId) : undefined
+  const drawingId = drawing?.id
+  const home = draft?.home
+  const entities = draft?.cgfEntities
+
+  const markers = useMemo<Marker[]>(() => {
+    const list: Marker[] = []
+    if (home) list.push({ id: 'home', lat: home.lat, lon: home.lon, text: `Home · ${home.name}`, color: 'white', size: 12, labelBelow: true })
+    for (const e of entities ?? [])
+      e.path.forEach((p, i) =>
+        list.push({
+          id: `${e.id}/${i}`,
+          lat: p.lat,
+          lon: p.lon,
+          text: i === 0 ? e.name : '',
+          color: e.id === drawingId ? 'yellow' : 'orange',
+          size: i === 0 ? 11 : 7,
+        }),
+      )
+    return list
+  }, [home, entities, drawingId])
+  const lines = useMemo<Line[]>(
+    () => (entities ?? []).map((e) => ({ id: e.id, points: e.path, color: e.id === drawingId ? 'yellow' : 'orange' })),
+    [entities, drawingId],
+  )
 
   return (
     <div className="app">
@@ -181,10 +219,11 @@ export default function App() {
       <main className="map">
         <Globe
           health={health}
-          lessonKey={opened}
-          home={draft?.home ?? null}
-          entities={draft?.cgfEntities ?? []}
-          activeEntity={drawing?.id ?? null}
+          viewKey={String(opened)}
+          center={home ?? { lat: 32.4113, lon: -111.2183 }}
+          markers={markers}
+          lines={lines}
+          groundM={home?.altMslM ?? 0}
           onPick={mode ? pick : null}
         />
         {mode && (
@@ -216,9 +255,27 @@ export default function App() {
             </button>
           </header>
         )}
-        {errors.length > 0 && (
+        {draft && (
+          <div className="start">
+            <SelectField
+              value={gcsCount}
+              options={Object.fromEntries(Array.from({ length: MAX_GCS }, (_, i) => [String(i + 1), `${i + 1} GCS`]))}
+              onChange={setGcsCount}
+            />
+            <button type="button" className="prominent" onClick={start} disabled={dirty || busy || draft.id === EMPTY_ID}>
+              {starting ? 'Starting…' : 'Start Class'}
+            </button>
+            {(dirty || starting) && (
+              <p className="hint" role="status">
+                {starting ? 'Starting the simulators can take up to 30 seconds.' : 'Save the lesson to start a class.'}
+              </p>
+            )}
+          </div>
+        )}
+        {(hostError || errors.length > 0) && (
           <div className="errors" role="alert">
             <ul>
+              {hostError && <li>Cannot reach the host. Check that it is running.</li>}
               {errors.map((e, i) => (
                 <li key={i}>{e}</li>
               ))}
@@ -232,31 +289,7 @@ export default function App() {
         )}
       </aside>
 
-      {confirm && (
-        <dialog
-          ref={(d) => {
-            if (d && !d.open) d.showModal()
-          }}
-          onClose={() => setConfirm(null)}
-        >
-          <p>{confirm.title}</p>
-          <div className="buttons">
-            <button type="button" autoFocus onClick={() => setConfirm(null)}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="destructive"
-              onClick={() => {
-                setConfirm(null)
-                confirm.run()
-              }}
-            >
-              {confirm.action}
-            </button>
-          </div>
-        </dialog>
-      )}
+      <ConfirmDialog confirm={confirm} onClose={() => setConfirm(null)} />
     </div>
   )
 }

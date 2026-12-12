@@ -229,3 +229,57 @@ dialog::backdrop {
     max-height: 30vh;
   }
 }
+
+.start {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 6px 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--separator);
+}
+.start .hint {
+  grid-column: 1 / -1;
+}
+.time {
+  font-variant-numeric: tabular-nums;
+}
+.events li {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 6px;
+  padding: 3px 0;
+  overflow-wrap: anywhere;
+}
+.events .time {
+  color: var(--label-2);
+}
+.readout {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.active {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 4px 10px;
+  border: 1px solid var(--red-text);
+  border-radius: 8px;
+  color: var(--red-text);
+}
+.active button {
+  color: var(--label);
+}
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #000;
+  border-radius: 50%;
+}
+.swatch.cyan { background: #00ffff; }
+.swatch.magenta { background: #ff00ff; }
+.swatch.lime { background: #00ff00; }

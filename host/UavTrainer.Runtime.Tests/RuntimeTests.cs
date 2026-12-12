@@ -378,6 +378,7 @@ public sealed class ApiTests : IAsyncLifetime
         b.Services.AddSingleton<IWeatherEffects, SitlWindEffects>();
         b.Services.AddSingleton(new RecordingStore(Path.Combine(_env.Dir, "api.db")));
         b.Services.AddSingleton<ClassRegistry>();
+        b.Services.AddSignalR();
         _app = b.Build();
         _app.MapLessonApi();
         _app.MapRuntimeApi();
