@@ -75,6 +75,17 @@ public class LiveSitlTests
         await rt.SetWeatherAsync(new Weather(WindSpeedMps: 12, WindDirFromDeg: 180, WindTurbulence: 1));
         Assert.DoesNotContain(rt.Events, ev => ev.Kind == "effect-error");
 
+        // The recorder, fed by real telemetry
+        var recordings = new RecordingStore(Path.Combine(env.Dir, "rt.db"));
+        await using (var recorder = new ClassRecorder(rt, recordings))
+        {
+            recorder.Start();
+            await Task.Delay(2500);
+        }
+        var track = recordings.Read(cls.Id).Samples;
+        Assert.True(track.Count >= 3, $"only {track.Count} samples");
+        Assert.All(track, p => Assert.Equal(32.4113, p.LatitudeDeg, 2));
+
         await rt.EndAsync();
         await Task.Delay(500);
         Assert.DoesNotContain(Process.GetProcesses(), p => p.ProcessName.StartsWith("ArduPlane"));

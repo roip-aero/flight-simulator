@@ -376,6 +376,7 @@ public sealed class ApiTests : IAsyncLifetime
         b.Services.AddSingleton<IGcsSessionFactory>(_env.Factory);
         b.Services.AddSingleton<IMalfunctionEffects>(new DatalinkMalfunctionEffects());
         b.Services.AddSingleton<IWeatherEffects, SitlWindEffects>();
+        b.Services.AddSingleton(new RecordingStore(Path.Combine(_env.Dir, "api.db")));
         b.Services.AddSingleton<ClassRegistry>();
         _app = b.Build();
         _app.MapLessonApi();
@@ -440,6 +441,10 @@ public sealed class ApiTests : IAsyncLifetime
         Assert.Equal(ClassState.Ended, (await end.Content.ReadFromJsonAsync<TrainingClass>(J))!.State);
         Assert.All(_env.Factory.Started, s => Assert.True(s.Disposed));
         Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync($"{url}/live")).StatusCode);
+
+        var recording = (await _http.GetFromJsonAsync<Recording>($"{url}/recording", J))!;
+        Assert.Contains(recording.Events, x => x.Kind == "class-ended");
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync($"/api/classes/{Guid.NewGuid()}/recording")).StatusCode);
     }
 
     [Fact]

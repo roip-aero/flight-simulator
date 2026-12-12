@@ -29,6 +29,7 @@ public static class RuntimeEndpoints
         });
         services.AddSingleton<IMalfunctionEffects>(new CompositeMalfunctionEffects(new DatalinkMalfunctionEffects(), new SitlMalfunctionEffects()));
         services.AddSingleton<IWeatherEffects, SitlWindEffects>();
+        services.AddSingleton(new RecordingStore(config["Data:Path"] ?? "data/uavtrainer.db"));
         services.AddSingleton<ClassRegistry>();
         return services;
     }
@@ -54,6 +55,10 @@ public static class RuntimeEndpoints
 
         g.MapGet("events", (Guid id, ClassRegistry reg) =>
             reg.Get(id) is { } r ? Results.Ok(r.Events) : Results.NotFound());
+
+        // Works for live and ended classes: it is what the debrief replays.
+        g.MapGet("recording", (Guid id, ClassRegistry reg) =>
+            reg.Recording(id) is { } rec ? Results.Ok(rec) : Results.NotFound());
 
         g.MapPost("malfunctions", async (Guid id, InjectRequest body, ClassRegistry reg, CancellationToken ct) =>
         {
