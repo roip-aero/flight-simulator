@@ -28,9 +28,9 @@ Workstreams map to people:
 
 | ID | Task | Who | Est | needs |
 |---|---|---|---|---|
-| S3 | GCS launcher (seat in code): host starts/stops SITL with `-I n`, home position, seat params, `MAV_SYSID` per seat. | S | 1 | S0 |
+| S3 | GCS launcher (was "seat"): host starts/stops SITL with `-I n`, home position, seat params, `MAV_SYSID` per seat. | S | 1 | S0 |
 | S4 | MAVLink router per seat: SITL ↔ host ↔ QGC (UDP). Parses position, attitude, gimbal and mode. Includes a drop-packets switch for datalink loss. | S | 2 | S3 |
-| S5 | Fixed GCS-failsafe seat params: datalink loss → RTL → VTOL land at home. **Done in `sitl/params/seat.parm`.** | S | 0.5 | S0 |
+| S5 | Fixed GCS-failsafe seat params: datalink loss → RTL → VTOL land at home. **Done in `sitl/params/gcs.parm`.** | S | 0.5 | S0 |
 | S5b | SITL terrain: generate SITL terrain data from the same 3DEP DEM so AGL and collisions match the IG. | S | 1 | T2 |
 | G3 | CIGI receiver in Unreal (custom subset or SimBlocks per G1): Entity Control (ownship + CGF), View Control (payload cam on gimbal), IG Control (freeze). | G | 2 | G0, G1 |
 | G4 | Payload camera: FOV/zoom, gimbal mount on the ownship entity, streaming via G2. | G | 1 | G2, G3 |
@@ -61,7 +61,7 @@ Workstreams map to people:
 |---|---|---|---|---|
 | X1 | Two-PC setup: PC A (Docker stack with host + SITL, instructor in Chrome) and PC B (GCS: IG + QGC). Published ports, firewall rules, PC B's IP in config, a one-click start script per PC. | S+G | 1 | X5 |
 | X5 | Dockerize the host + Linux ArduPlane SITL (built from `sitl/bin/git.txt`, `UAVTRAINER_SITL_EXE`), compose file, offline `docker save`/`load` delivery, tiles and SITL terrain as volumes. See ADR 0006. | S | 1.5 | S3 |
-| X6 | Rename "seat" to "GCS" in code (`SeatRouter`, `SeatLauncher`, `SeatTelemetry`, the Seat entity, API, `seat.parm`, `run-seat.ps1`). Do once the router edits are committed. | S | 0.5 | S4, U1 |
+| X6 | Rename "seat" to "GCS" in code (`SeatRouter`, `SeatLauncher`, `SeatTelemetry`, the Seat entity, API, `seat.parm`, `run-seat.ps1`). Do once the router edits are committed. **Done.** | S | 0.5 | S4, U1 |
 | X2 | Build the "Find the truck" lesson and tune timings (truck route, GPS loss at T+6:00). | U+T | 0.5 | U2, T4 |
 | X3 | Run the acceptance script end to end at least 3 times; fix whatever breaks. | all | 1.5 | X1, X2 |
 | X4 | Offline check: unplug the network and run X3 again. Add NAIP/USGS credits to the about screen. | all | 0.5 | X3 |

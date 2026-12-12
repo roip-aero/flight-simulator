@@ -3,7 +3,7 @@
 QGC's gimbal controller sends MAV_CMD_DO_GIMBAL_MANAGER_PITCHYAW and reads
 GIMBAL_DEVICE_ATTITUDE_STATUS, so that is exactly what we exercise here.
 
-SITL must be launched with a simulated gimbal: sitl/run-seat.ps1 uses the MAVLink v2
+SITL must be launched with a simulated gimbal: sitl/run-gcs.ps1 uses the MAVLink v2
 gimbal (MNT1_TYPE=6, SERIAL5_PROTOCOL=2, `--serial5=sim:avt_cm62_gimbal:`).
 Defaults to SERIAL1 so it can run alongside another client; pass tcp:...:5760 if alone.
 

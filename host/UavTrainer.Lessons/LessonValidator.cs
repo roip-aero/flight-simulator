@@ -2,7 +2,7 @@ namespace UavTrainer.Lessons;
 
 public static class LessonValidator
 {
-    public const int MaxSeats = 3;
+    public const int MaxGcs = 3;
 
     public static IReadOnlyList<string> ValidateWeather(Weather w)
     {
@@ -29,7 +29,7 @@ public static class LessonValidator
 
         foreach (var m in l.Malfunctions ?? [])
         {
-            if (m.Seat is < 1 or > MaxSeats) e.Add($"Malfunction {m.Kind}: seat must be 1..{MaxSeats}.");
+            if (m.GcsNumber is < 1 or > MaxGcs) e.Add($"Malfunction {m.Kind}: GCS must be 1..{MaxGcs}.");
             if (m.AtSeconds is < 0) e.Add($"Malfunction {m.Kind}: start time can't be negative.");
             if (m.DurationSeconds is <= 0) e.Add($"Malfunction {m.Kind}: duration must be positive.");
             if (m.Kind == MalfunctionKind.VtolMotorFailure && m.MotorIndex is not (>= 1 and <= 4))

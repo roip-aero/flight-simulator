@@ -1,4 +1,4 @@
-# Seat params layered on top of quadplane.parm (vendor defaults from ArduPilot autotest).
+# GCS params layered on top of quadplane.parm (vendor defaults from ArduPilot autotest).
 
 # Datalink loss -> RTL, ending in a VTOL landing at home (ADR 0001, spec "Malfunction mapping").
 Q_RTL_MODE       1

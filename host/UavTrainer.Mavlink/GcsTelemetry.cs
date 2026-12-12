@@ -2,8 +2,8 @@ using System.Buffers.Binary;
 
 namespace UavTrainer.Mavlink;
 
-/// <summary>Latest known state of one seat's aircraft, decoded from its MAVLink stream.</summary>
-public sealed record SeatTelemetry
+/// <summary>Latest known state of one GCS's aircraft, decoded from its MAVLink stream.</summary>
+public sealed record GcsTelemetry
 {
     // HEARTBEAT (autopilot component only)
     public uint CustomMode { get; init; }
@@ -41,7 +41,7 @@ public sealed record SeatTelemetry
                       MsgExtendedSysState = 245, MsgGimbalDeviceAttitudeStatus = 285;
 
     /// <summary>Returns the updated telemetry, or the same instance if the frame carries nothing we track.</summary>
-    public SeatTelemetry Apply(MavlinkFrame f)
+    public GcsTelemetry Apply(MavlinkFrame f)
     {
         const double Rad = 180.0 / Math.PI;
         switch (f.MsgId)

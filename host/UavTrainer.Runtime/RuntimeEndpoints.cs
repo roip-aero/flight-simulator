@@ -9,23 +9,23 @@ using UavTrainer.Lessons;
 
 namespace UavTrainer.Runtime;
 
-public sealed record InjectRequest(int Seat, MalfunctionKind Kind, int? MotorIndex = null, double? DurationSeconds = null);
+public sealed record InjectRequest(int GcsNumber, MalfunctionKind Kind, int? MotorIndex = null, double? DurationSeconds = null);
 
 public static class RuntimeEndpoints
 {
     /// <summary>
     /// Config: <c>Sitl:Root</c> (default <c>../../sitl</c> from the host's content root), <c>Sitl:Executable</c>,
-    /// and <c>Seats:Qgc:{n}</c> = "ip:port" for seat n's QGC (default 127.0.0.1, UDP 14550 + n - 1).
+    /// and <c>Gcs:Qgc:{n}</c> = "ip:port" for GCS n's QGC (default 127.0.0.1, UDP 14550 + n - 1).
     /// </summary>
     public static IServiceCollection AddRuntime(this IServiceCollection services, IConfiguration config)
     {
-        services.AddSingleton<ISeatSessionFactory>(sp =>
+        services.AddSingleton<IGcsSessionFactory>(sp =>
         {
             var env = sp.GetRequiredService<IHostEnvironment>();
             var root = Path.GetFullPath(config["Sitl:Root"] ?? "../../sitl", env.ContentRootPath);
-            IPEndPoint QgcFor(int seat) =>
-                IPEndPoint.TryParse(config[$"Seats:Qgc:{seat}"] ?? "", out var ep) ? ep : new IPEndPoint(IPAddress.Loopback, 14550 + seat - 1);
-            return new SitlSeatSessionFactory(new SitlSeatOptions(root, QgcFor, config["Sitl:Executable"]));
+            IPEndPoint QgcFor(int gcsNumber) =>
+                IPEndPoint.TryParse(config[$"Gcs:Qgc:{gcsNumber}"] ?? "", out var ep) ? ep : new IPEndPoint(IPAddress.Loopback, 14550 + gcsNumber - 1);
+            return new SitlGcsSessionFactory(new SitlGcsOptions(root, QgcFor, config["Sitl:Executable"]));
         });
         services.AddSingleton<IMalfunctionEffects>(new CompositeMalfunctionEffects(new DatalinkMalfunctionEffects(), new SitlMalfunctionEffects()));
         services.AddSingleton<IWeatherEffects, SitlWindEffects>();
@@ -60,7 +60,7 @@ public static class RuntimeEndpoints
             if (reg.Get(id) is not { } r) return Results.NotFound();
             return await Guard(async () =>
             {
-                var m = await r.InjectAsync(body.Seat, body.Kind, body.MotorIndex, body.DurationSeconds, ct);
+                var m = await r.InjectAsync(body.GcsNumber, body.Kind, body.MotorIndex, body.DurationSeconds, ct);
                 return Results.Created($"/api/classes/{id}/live", m);
             });
         });

@@ -42,8 +42,8 @@ public class StoreTests : IDisposable
         Assert.Equal(l.Weather, back.Weather);
         Assert.Equal(l.SimTimeUtc, back.SimTimeUtc);
         Assert.Equal(l.CgfEntities[0].Path, back.CgfEntities[0].Path);
-        Assert.Equal(l.Malfunctions.Select(m => (m.Kind, m.Seat, m.AtSeconds, m.MotorIndex)),
-                     back.Malfunctions.Select(m => (m.Kind, m.Seat, m.AtSeconds, m.MotorIndex)));
+        Assert.Equal(l.Malfunctions.Select(m => (m.Kind, m.GcsNumber, m.AtSeconds, m.MotorIndex)),
+                     back.Malfunctions.Select(m => (m.Kind, m.GcsNumber, m.AtSeconds, m.MotorIndex)));
         Assert.Equal(l.Waypoints, back.Waypoints);
     }
 
@@ -75,7 +75,7 @@ public class StoreTests : IDisposable
         var s = NewStore();
         var l = Samples.FindTheTruck();
         s.SaveLesson(l);
-        var cls = new TrainingClass(Guid.NewGuid(), l.Id, l, [new ClassSeat(1, 0, 1)], ClassState.Created, DateTime.UtcNow, null, null);
+        var cls = new TrainingClass(Guid.NewGuid(), l.Id, l, [new ClassGcs(1, 0, 1)], ClassState.Created, DateTime.UtcNow, null, null);
         s.SaveClass(cls);
         s.SaveLesson(l with { Name = "edited later" });
         Assert.Equal("Find the truck", s.GetClass(cls.Id)!.Lesson.Name);
@@ -100,7 +100,7 @@ public class ValidatorTests
         Assert.Contains(errors, e => e.Contains("Name"));
         Assert.Contains(errors, e => e.Contains("Wind speed"));
         Assert.Contains(errors, e => e.Contains("Cloud cover"));
-        Assert.Contains(errors, e => e.Contains("seat must be"));
+        Assert.Contains(errors, e => e.Contains("GCS must be"));
         Assert.Contains(errors, e => e.Contains("motor index 1..4"));
         Assert.Contains(errors, e => e.Contains("only applies"));
     }
@@ -165,7 +165,7 @@ public sealed class ApiTests : IAsyncLifetime
         var export = await _http.GetAsync($"/api/lessons/{created.Id}/export");
         Assert.Equal("Find-the-truck.lesson.json", export.Content.Headers.ContentDisposition!.FileName);
         var json = await export.Content.ReadAsStringAsync();
-        Assert.Contains("\"schemaVersion\":1", json);
+        Assert.Contains("\"schemaVersion\":2", json);
 
         var import = await _http.PostAsync("/api/lessons/import", new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
         Assert.Equal(HttpStatusCode.Created, import.StatusCode);
@@ -185,7 +185,7 @@ public sealed class ApiTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Class_creation_assigns_seats_and_keeps_the_lesson()
+    public async Task Class_creation_assigns_gcs_and_keeps_the_lesson()
     {
         var lesson = (await (await _http.PostAsJsonAsync("/api/lessons", Samples.FindTheTruck(), J)).Content.ReadFromJsonAsync<Lesson>(J))!;
 
@@ -197,8 +197,8 @@ public sealed class ApiTests : IAsyncLifetime
         var res = await _http.PostAsJsonAsync("/api/classes", new CreateClassRequest(lesson.Id, 2), J);
         Assert.Equal(HttpStatusCode.Created, res.StatusCode);
         var cls = (await res.Content.ReadFromJsonAsync<TrainingClass>(J))!;
-        Assert.Equal([0, 1], cls.Seats.Select(s => s.SitlInstance));
-        Assert.Equal([1, 2], cls.Seats.Select(s => s.SysId));
+        Assert.Equal([0, 1], cls.Gcs.Select(s => s.SitlInstance));
+        Assert.Equal([1, 2], cls.Gcs.Select(s => s.SysId));
         Assert.Equal(ClassState.Created, cls.State);
 
         Assert.Single((await _http.GetFromJsonAsync<List<TrainingClass>>("/api/classes", J))!);

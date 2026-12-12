@@ -4,20 +4,20 @@ using System.Net.Sockets;
 
 namespace UavTrainer.Sitl;
 
-/// <summary>A running SITL seat plus the SERIAL0 connection that keeps it alive.</summary>
-public sealed class SeatProcess : IAsyncDisposable
+/// <summary>A running SITL GCS plus the SERIAL0 connection that keeps it alive.</summary>
+public sealed class GcsProcess : IAsyncDisposable
 {
     readonly Process _process;
     readonly TcpClient _serial0;
 
-    internal SeatProcess(SeatConfig seat, Process process, TcpClient serial0)
+    internal GcsProcess(GcsConfig gcs, Process process, TcpClient serial0)
     {
-        Seat = seat;
+        Gcs = gcs;
         _process = process;
         _serial0 = serial0;
     }
 
-    public SeatConfig Seat { get; }
+    public GcsConfig Gcs { get; }
     bool _disposed;
     [DllImport("ntdll.dll")] static extern int NtSuspendProcess(nint handle);
     [DllImport("ntdll.dll")] static extern int NtResumeProcess(nint handle);

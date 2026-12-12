@@ -10,10 +10,10 @@ using UavTrainer.Runtime;
 
 namespace UavTrainer.Runtime.Tests;
 
-sealed class FakeSeat(ClassSeat seat) : ISeatSession
+sealed class FakeGcs(ClassGcs gcs) : IGcsSession
 {
-    public ClassSeat Seat => seat;
-    public SeatTelemetry Telemetry { get; set; } = new();
+    public ClassGcs Gcs => gcs;
+    public GcsTelemetry Telemetry { get; set; } = new();
     public bool LinkDropped { get; set; }
     public bool Frozen { get; private set; }
     public bool Disposed { get; private set; }
@@ -29,23 +29,23 @@ sealed class FakeSeat(ClassSeat seat) : ISeatSession
     public ValueTask DisposeAsync() { Disposed = true; return ValueTask.CompletedTask; }
 }
 
-sealed class FakeFactory : ISeatSessionFactory
+sealed class FakeFactory : IGcsSessionFactory
 {
-    public List<FakeSeat> Started = new();
-    public int FailOnSeat = -1;
-    public Task<ISeatSession> StartAsync(ClassSeat seat, Lesson lesson, CancellationToken ct = default)
+    public List<FakeGcs> Started = new();
+    public int FailOnGcs = -1;
+    public Task<IGcsSession> StartAsync(ClassGcs gcs, Lesson lesson, CancellationToken ct = default)
     {
-        if (seat.Number == FailOnSeat) throw new InvalidOperationException("SITL did not start.");
-        var s = new FakeSeat(seat);
+        if (gcs.Number == FailOnGcs) throw new InvalidOperationException("SITL did not start.");
+        var s = new FakeGcs(gcs);
         lock (Started) Started.Add(s);
-        return Task.FromResult<ISeatSession>(s);
+        return Task.FromResult<IGcsSession>(s);
     }
 }
 
 sealed class RecordingEffects : IMalfunctionEffects
 {
     public List<(Guid Id, MalfunctionKind Kind, bool On)> Calls = new();
-    public Task ApplyAsync(ISeatSession seat, ActiveMalfunction changed, bool activated, IReadOnlyList<ActiveMalfunction> active, CancellationToken ct = default)
+    public Task ApplyAsync(IGcsSession gcs, ActiveMalfunction changed, bool activated, IReadOnlyList<ActiveMalfunction> active, CancellationToken ct = default)
     {
         Calls.Add((changed.Id, changed.Kind, activated));
         return Task.CompletedTask;
@@ -67,11 +67,11 @@ sealed class Env : IDisposable
         Guid.NewGuid(), "L", new HomePosition("KAVQ", 32.4113, -111.2183, 619, 120),
         new DateTime(2026, 6, 1, 16, 0, 0, DateTimeKind.Utc), new Weather(), [], ms, []);
 
-    public TrainingClass NewClass(Lesson lesson, int seats = 2)
+    public TrainingClass NewClass(Lesson lesson, int gcs = 2)
     {
         Store.SaveLesson(lesson);
         var c = new TrainingClass(Guid.NewGuid(), lesson.Id, lesson,
-            Enumerable.Range(1, seats).Select(n => new ClassSeat(n, n - 1, n)).ToList(), ClassState.Created, DateTime.UtcNow, null, null);
+            Enumerable.Range(1, gcs).Select(n => new ClassGcs(n, n - 1, n)).ToList(), ClassState.Created, DateTime.UtcNow, null, null);
         Store.SaveClass(c);
         return c;
     }
@@ -80,7 +80,7 @@ sealed class Env : IDisposable
 public class ClassRuntimeTests
 {
     [Fact]
-    public async Task Start_launches_every_seat_marks_running_and_persists()
+    public async Task Start_launches_every_gcs_marks_running_and_persists()
     {
         using var e = new Env();
         var cls = e.NewClass(Env.Lesson());
@@ -94,10 +94,10 @@ public class ClassRuntimeTests
     }
 
     [Fact]
-    public async Task A_seat_that_fails_to_start_stops_the_others_and_the_class_stays_created()
+    public async Task A_gcs_that_fails_to_start_stops_the_others_and_the_class_stays_created()
     {
         using var e = new Env();
-        e.Factory.FailOnSeat = 2;
+        e.Factory.FailOnGcs = 2;
         var cls = e.NewClass(Env.Lesson());
         await using var rt = new ClassRuntime(cls, e.Factory, e.Effects, e.Store, e.Clock());
         await Assert.ThrowsAsync<InvalidOperationException>(() => rt.StartAsync());
@@ -123,7 +123,7 @@ public class ClassRuntimeTests
         await rt.TickAsync();
         var call = Assert.Single(e.Effects.Calls);
         Assert.Equal((m.Id, MalfunctionKind.GpsLoss, true), call);
-        Assert.Contains(rt.Events, ev => ev.Kind == "malfunction-on" && ev.Seat == 1 && ev.Detail.Contains("scheduled"));
+        Assert.Contains(rt.Events, ev => ev.Kind == "malfunction-on" && ev.GcsNumber == 1 && ev.Detail.Contains("scheduled"));
     }
 
     [Fact]
@@ -218,14 +218,14 @@ public class ClassRuntimeTests
         var cls = e.NewClass(Env.Lesson());
         await using var rt = new ClassRuntime(cls, e.Factory, new DatalinkMalfunctionEffects(), e.Store, e.Clock());
         await rt.StartAsync();
-        var seat1 = e.Factory.Started.Single(s => s.Seat.Number == 1);
-        var seat2 = e.Factory.Started.Single(s => s.Seat.Number == 2);
+        var gcs1 = e.Factory.Started.Single(s => s.Gcs.Number == 1);
+        var gcs2 = e.Factory.Started.Single(s => s.Gcs.Number == 2);
 
         var m = await rt.InjectAsync(1, MalfunctionKind.DatalinkLoss);
-        Assert.True(seat1.LinkDropped);
-        Assert.False(seat2.LinkDropped);
+        Assert.True(gcs1.LinkDropped);
+        Assert.False(gcs2.LinkDropped);
         await rt.ClearAsync(m.Id);
-        Assert.False(seat1.LinkDropped);
+        Assert.False(gcs1.LinkDropped);
     }
 
     [Fact]
@@ -242,12 +242,12 @@ public class ClassRuntimeTests
 
     sealed class Throwing : IMalfunctionEffects
     {
-        public Task ApplyAsync(ISeatSession s, ActiveMalfunction c, bool a, IReadOnlyList<ActiveMalfunction> all, CancellationToken ct = default) =>
+        public Task ApplyAsync(IGcsSession s, ActiveMalfunction c, bool a, IReadOnlyList<ActiveMalfunction> all, CancellationToken ct = default) =>
             throw new IOException("param not confirmed");
     }
 
     [Fact]
-    public async Task End_stops_seats_and_persists_ended()
+    public async Task End_stops_gcs_and_persists_ended()
     {
         using var e = new Env();
         var cls = e.NewClass(Env.Lesson());
@@ -262,7 +262,7 @@ public class ClassRuntimeTests
     }
 
     [Fact]
-    public async Task Live_view_lists_seats_and_active_malfunctions()
+    public async Task Live_view_lists_gcs_and_active_malfunctions()
     {
         using var e = new Env();
         var cls = e.NewClass(Env.Lesson());
@@ -273,7 +273,7 @@ public class ClassRuntimeTests
         var live = rt.Live();
         Assert.Equal(ClassState.Running, live.State);
         Assert.Equal(12, live.ElapsedSeconds, 3);
-        Assert.Equal([1, 2], live.Seats.Select(s => s.Seat));
+        Assert.Equal([1, 2], live.Gcs.Select(s => s.GcsNumber));
         Assert.Equal(MalfunctionKind.LowBattery, Assert.Single(live.ActiveMalfunctions).Kind);
     }
 }
@@ -292,31 +292,31 @@ public class SitlEffectTests
         return (e, rt);
     }
 
-    static FakeSeat Seat(Env e, int n) => e.Factory.Started.Single(s => s.Seat.Number == n);
+    static FakeGcs Gcs(Env e, int n) => e.Factory.Started.Single(s => s.Gcs.Number == n);
 
     [Fact]
-    public async Task Lesson_wind_is_applied_to_every_seat_at_start()
+    public async Task Lesson_wind_is_applied_to_every_gcs_at_start()
     {
         var (e, rt) = await Running(new Weather(WindSpeedMps: 8, WindDirFromDeg: 270, WindTurbulence: 2));
         using var _ = e; await using var __ = rt;
         foreach (var n in new[] { 1, 2 })
         {
-            Assert.Equal(8, Seat(e, n).Params["SIM_WIND_SPD"]);
-            Assert.Equal(270, Seat(e, n).Params["SIM_WIND_DIR"]);
-            Assert.Equal(2, Seat(e, n).Params["SIM_WIND_TURB"]);
+            Assert.Equal(8, Gcs(e, n).Params["SIM_WIND_SPD"]);
+            Assert.Equal(270, Gcs(e, n).Params["SIM_WIND_DIR"]);
+            Assert.Equal(2, Gcs(e, n).Params["SIM_WIND_TURB"]);
         }
     }
 
     [Fact]
-    public async Task Gps_loss_touches_only_its_seat_and_clearing_restores_it()
+    public async Task Gps_loss_touches_only_its_gcs_and_clearing_restores_it()
     {
         var (e, rt) = await Running();
         using var _ = e; await using var __ = rt;
         var m = await rt.InjectAsync(1, MalfunctionKind.GpsLoss);
-        Assert.Equal(0, Seat(e, 1).Params["SIM_GPS1_ENABLE"]);
-        Assert.False(Seat(e, 2).Params.ContainsKey("SIM_GPS1_ENABLE"));
+        Assert.Equal(0, Gcs(e, 1).Params["SIM_GPS1_ENABLE"]);
+        Assert.False(Gcs(e, 2).Params.ContainsKey("SIM_GPS1_ENABLE"));
         await rt.ClearAsync(m.Id);
-        Assert.Equal(1, Seat(e, 1).Params["SIM_GPS1_ENABLE"]);
+        Assert.Equal(1, Gcs(e, 1).Params["SIM_GPS1_ENABLE"]);
     }
 
     [Fact]
@@ -325,16 +325,16 @@ public class SitlEffectTests
         var (e, rt) = await Running();
         using var _ = e; await using var __ = rt;
         var pusher = await rt.InjectAsync(1, MalfunctionKind.PusherFailure);
-        Assert.Equal(0b0000_0100, Seat(e, 1).Params["SIM_ENGINE_FAIL"]);
+        Assert.Equal(0b0000_0100, Gcs(e, 1).Params["SIM_ENGINE_FAIL"]);
         var m1 = await rt.InjectAsync(1, MalfunctionKind.VtolMotorFailure, motorIndex: 1);
         var m4 = await rt.InjectAsync(1, MalfunctionKind.VtolMotorFailure, motorIndex: 4);
-        Assert.Equal(0b1001_0100, Seat(e, 1).Params["SIM_ENGINE_FAIL"]);
-        Assert.Equal(0, Seat(e, 1).Params["SIM_ENGINE_MUL"]);
+        Assert.Equal(0b1001_0100, Gcs(e, 1).Params["SIM_ENGINE_FAIL"]);
+        Assert.Equal(0, Gcs(e, 1).Params["SIM_ENGINE_MUL"]);
         await rt.ClearAsync(m1.Id);
-        Assert.Equal(0b1000_0100, Seat(e, 1).Params["SIM_ENGINE_FAIL"]);
+        Assert.Equal(0b1000_0100, Gcs(e, 1).Params["SIM_ENGINE_FAIL"]);
         await rt.ClearAsync(pusher.Id);
         await rt.ClearAsync(m4.Id);
-        Assert.Equal(0, Seat(e, 1).Params["SIM_ENGINE_FAIL"]);
+        Assert.Equal(0, Gcs(e, 1).Params["SIM_ENGINE_FAIL"]);
     }
 
     [Fact]
@@ -343,9 +343,9 @@ public class SitlEffectTests
         var (e, rt) = await Running();
         using var _ = e; await using var __ = rt;
         var m = await rt.InjectAsync(2, MalfunctionKind.LowBattery);
-        Assert.Equal(SitlMalfunctionEffects.LowBatteryVolts, Seat(e, 2).Params["SIM_BATT_VOLTAGE"]);
+        Assert.Equal(SitlMalfunctionEffects.LowBatteryVolts, Gcs(e, 2).Params["SIM_BATT_VOLTAGE"]);
         await rt.ClearAsync(m.Id);
-        Assert.Equal(SitlMalfunctionEffects.HealthyBatteryVolts, Seat(e, 2).Params["SIM_BATT_VOLTAGE"]);
+        Assert.Equal(SitlMalfunctionEffects.HealthyBatteryVolts, Gcs(e, 2).Params["SIM_BATT_VOLTAGE"]);
     }
 
     [Fact]
@@ -353,11 +353,11 @@ public class SitlEffectTests
     {
         var (e, rt) = await Running();
         using var _ = e; await using var __ = rt;
-        Seat(e, 1).Confirms = false;
+        Gcs(e, 1).Confirms = false;
         await rt.InjectAsync(1, MalfunctionKind.GpsLoss);
         Assert.Contains(rt.Events, ev => ev.Kind == "effect-error" && ev.Detail.Contains("SIM_GPS1_ENABLE"));
         await rt.InjectAsync(2, MalfunctionKind.CameraFailure);
-        Assert.Contains(rt.Events, ev => ev.Kind == "effect-error" && ev.Seat == 2 && ev.Detail.Contains("CIGI"));
+        Assert.Contains(rt.Events, ev => ev.Kind == "effect-error" && ev.GcsNumber == 2 && ev.Detail.Contains("CIGI"));
     }
 }
 
@@ -373,7 +373,7 @@ public sealed class ApiTests : IAsyncLifetime
         b.WebHost.UseTestServer();
         b.Configuration["Data:Path"] = Path.Combine(_env.Dir, "api.db");
         b.Services.AddLessons(b.Configuration);
-        b.Services.AddSingleton<ISeatSessionFactory>(_env.Factory);
+        b.Services.AddSingleton<IGcsSessionFactory>(_env.Factory);
         b.Services.AddSingleton<IMalfunctionEffects>(new DatalinkMalfunctionEffects());
         b.Services.AddSingleton<IWeatherEffects, SitlWindEffects>();
         b.Services.AddSingleton<ClassRegistry>();
@@ -411,7 +411,7 @@ public sealed class ApiTests : IAsyncLifetime
         var inject = await _http.PostAsJsonAsync($"{url}/malfunctions", new InjectRequest(1, MalfunctionKind.DatalinkLoss), J);
         Assert.Equal(HttpStatusCode.Created, inject.StatusCode);
         var active = (await inject.Content.ReadFromJsonAsync<ActiveMalfunction>(J))!;
-        Assert.True(_env.Factory.Started.Single(s => s.Seat.Number == 1).LinkDropped);
+        Assert.True(_env.Factory.Started.Single(s => s.Gcs.Number == 1).LinkDropped);
 
         var live = (await _http.GetFromJsonAsync<ClassLive>($"{url}/live", J))!;
         Assert.Single(live.ActiveMalfunctions);
@@ -430,7 +430,7 @@ public sealed class ApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await _http.PostAsync($"{url}/resume", null)).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await _http.DeleteAsync($"{url}/malfunctions/{active.Id}")).StatusCode);
-        Assert.False(_env.Factory.Started.Single(s => s.Seat.Number == 1).LinkDropped);
+        Assert.False(_env.Factory.Started.Single(s => s.Gcs.Number == 1).LinkDropped);
 
         var events = await _http.GetStringAsync($"{url}/events");
         Assert.Contains("class-started", events);

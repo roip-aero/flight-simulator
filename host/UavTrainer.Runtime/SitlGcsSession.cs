@@ -5,28 +5,28 @@ using UavTrainer.Sitl;
 
 namespace UavTrainer.Runtime;
 
-public sealed record SitlSeatOptions(string SitlRoot, Func<int, IPEndPoint> QgcForSeat, string? Executable = null);
+public sealed record SitlGcsOptions(string SitlRoot, Func<int, IPEndPoint> QgcForGcs, string? Executable = null);
 
-/// <summary>Starts a real SITL per seat plus its MAVLink router.</summary>
-public sealed class SitlSeatSessionFactory : ISeatSessionFactory, IAsyncDisposable
+/// <summary>Starts a real SITL per GCS plus its MAVLink router.</summary>
+public sealed class SitlGcsSessionFactory : IGcsSessionFactory, IAsyncDisposable
 {
-    readonly SitlSeatOptions _options;
-    readonly SeatLauncher _launcher;
+    readonly SitlGcsOptions _options;
+    readonly GcsLauncher _launcher;
 
-    public SitlSeatSessionFactory(SitlSeatOptions options)
+    public SitlGcsSessionFactory(SitlGcsOptions options)
     {
         _options = options;
-        _launcher = new SeatLauncher(options.SitlRoot, options.Executable);
+        _launcher = new GcsLauncher(options.SitlRoot, options.Executable);
     }
 
-    public async Task<ISeatSession> StartAsync(ClassSeat seat, Lesson lesson, CancellationToken ct = default)
+    public async Task<IGcsSession> StartAsync(ClassGcs gcs, Lesson lesson, CancellationToken ct = default)
     {
         var h = lesson.Home;
-        var config = new SeatConfig(seat.SitlInstance, seat.SysId, new Sitl.HomePosition(h.Lat, h.Lon, h.AltMslM, h.HeadingDeg));
+        var config = new GcsConfig(gcs.SitlInstance, gcs.SysId, new Sitl.HomePosition(h.Lat, h.Lon, h.AltMslM, h.HeadingDeg));
         var process = await _launcher.StartAsync(config, wipe: true, ct: ct);
-        var router = new SeatRouter(process.Stream, new SeatRouterOptions(_options.QgcForSeat(seat.Number)));
+        var router = new GcsRouter(process.Stream, new GcsRouterOptions(_options.QgcForGcs(gcs.Number)));
         router.Start();
-        var session = new SitlSeatSession(seat, config.Instance, process, router, _launcher);
+        var session = new SitlGcsSession(gcs, config.Instance, process, router, _launcher);
 
         // Ready means the autopilot is talking: parameters sent before that are lost.
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
@@ -35,7 +35,7 @@ public sealed class SitlSeatSessionFactory : ISeatSessionFactory, IAsyncDisposab
             if (DateTime.UtcNow > deadline || process.HasExited)
             {
                 await session.DisposeAsync();
-                throw new InvalidOperationException($"SITL for seat {seat.Number} sent no heartbeat.");
+                throw new InvalidOperationException($"SITL for GCS {gcs.Number} sent no heartbeat.");
             }
             await Task.Delay(100, ct);
         }
@@ -45,15 +45,15 @@ public sealed class SitlSeatSessionFactory : ISeatSessionFactory, IAsyncDisposab
     public ValueTask DisposeAsync() => _launcher.DisposeAsync();
 }
 
-sealed class SitlSeatSession(ClassSeat seat, int instance, SeatProcess process, SeatRouter router, SeatLauncher launcher) : ISeatSession
+sealed class SitlGcsSession(ClassGcs gcs, int instance, GcsProcess process, GcsRouter router, GcsLauncher launcher) : IGcsSession
 {
-    // Seat params set this to 1 (sitl/params/seat.parm). While frozen no GCS heartbeat reaches SITL, so the
+    // GCS params set this to 1 (sitl/params/gcs.parm). While frozen no GCS heartbeat reaches SITL, so the
     // failsafe is switched off around the freeze or the UAV would RTL the moment it resumes.
     const string GcsFailsafe = "FS_GCS_ENABL";
     static readonly TimeSpan HeartbeatGrace = TimeSpan.FromSeconds(2);
 
-    public ClassSeat Seat => seat;
-    public SeatTelemetry Telemetry => router.Telemetry;
+    public ClassGcs Gcs => gcs;
+    public GcsTelemetry Telemetry => router.Telemetry;
 
     public bool LinkDropped { get => router.LinkDropped; set => router.LinkDropped = value; }
 

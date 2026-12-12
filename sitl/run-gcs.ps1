@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Launch one SITL QuadPlane seat (offline, native Windows binary).
+  Launch one SITL QuadPlane GCS (offline, native Windows binary).
 
 .DESCRIPTION
   Instance N listens on TCP 5760+10N (SERIAL0, for the host's MAVLink router) and
@@ -8,7 +8,7 @@
   Keep a client connected to SERIAL0: SITL stops when that connection closes.
 
 .EXAMPLE
-  ./sitl/run-seat.ps1 -Instance 0
+  ./sitl/run-gcs.ps1 -Instance 0
 #>
 param(
   [int]$Instance = 0,
@@ -17,11 +17,11 @@ param(
 )
 
 $root = $PSScriptRoot
-$run = Join-Path $root "run\seat$Instance"
+$run = Join-Path $root "run\gcs$Instance"
 New-Item -ItemType Directory -Force $run | Out-Null
 
-# SITL reads one defaults file: vendor quadplane params + our seat params.
-Get-Content (Join-Path $root 'params\quadplane.parm'), (Join-Path $root 'params\seat.parm') |
+# SITL reads one defaults file: vendor quadplane params + our GCS params.
+Get-Content (Join-Path $root 'params\quadplane.parm'), (Join-Path $root 'params\gcs.parm') |
   Set-Content (Join-Path $run 'defaults.parm') -Encoding ascii
 
 $simArgs = @('--model', 'quadplane', '--defaults', 'defaults.parm', '--home', $HomeLocation,

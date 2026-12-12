@@ -4,7 +4,7 @@ using UavTrainer.Lessons;
 namespace UavTrainer.Runtime;
 
 /// <summary>The live classes of this host.</summary>
-public sealed class ClassRegistry(LessonStore store, ISeatSessionFactory seats, IMalfunctionEffects effects, IWeatherEffects? weather = null) : IAsyncDisposable
+public sealed class ClassRegistry(LessonStore store, IGcsSessionFactory gcs, IMalfunctionEffects effects, IWeatherEffects? weather = null) : IAsyncDisposable
 {
     readonly ConcurrentDictionary<Guid, ClassRuntime> _live = new();
 
@@ -15,7 +15,7 @@ public sealed class ClassRegistry(LessonStore store, ISeatSessionFactory seats, 
     {
         var cls = store.GetClass(classId) ?? throw new KeyNotFoundException($"No class {classId}.");
         if (cls.State != ClassState.Created) throw new InvalidOperationException($"Class is {cls.State}, not Created.");
-        var runtime = new ClassRuntime(cls, seats, effects, store, weatherEffects: weather);
+        var runtime = new ClassRuntime(cls, gcs, effects, store, weatherEffects: weather);
         if (!_live.TryAdd(classId, runtime)) throw new InvalidOperationException("Class is already live.");
         try { await runtime.StartAsync(ct); }
         catch { _live.TryRemove(classId, out _); throw; }
@@ -34,6 +34,6 @@ public sealed class ClassRegistry(LessonStore store, ISeatSessionFactory seats, 
     public async ValueTask DisposeAsync()
     {
         foreach (var id in _live.Keys.ToArray()) await EndAsync(id);
-        if (seats is IAsyncDisposable d) await d.DisposeAsync();
+        if (gcs is IAsyncDisposable d) await d.DisposeAsync();
     }
 }

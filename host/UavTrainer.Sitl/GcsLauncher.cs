@@ -4,30 +4,30 @@ using System.Net.Sockets;
 
 namespace UavTrainer.Sitl;
 
-/// <summary>Starts and stops SITL seats and holds each seat's SERIAL0 connection open.</summary>
-public sealed class SeatLauncher : IAsyncDisposable
+/// <summary>Starts and stops SITL GCS and holds each GCS's SERIAL0 connection open.</summary>
+public sealed class GcsLauncher : IAsyncDisposable
 {
     readonly string _sitlRoot;
-    readonly ConcurrentDictionary<int, SeatProcess> _seats = new();
+    readonly ConcurrentDictionary<int, GcsProcess> _gcs = new();
 
     readonly string? _executable;
 
     /// <param name="sitlRoot">The <c>sitl/</c> folder (params, run dirs, default binary).</param>
     /// <param name="executable">SITL binary; null uses <c>UAVTRAINER_SITL_EXE</c>, then the pinned Windows build.</param>
-    public SeatLauncher(string sitlRoot, string? executable = null)
+    public GcsLauncher(string sitlRoot, string? executable = null)
     {
         _sitlRoot = Path.GetFullPath(sitlRoot);
         _executable = executable;
     }
 
-    public IReadOnlyCollection<SeatProcess> Running => _seats.Values.ToArray();
+    public IReadOnlyCollection<GcsProcess> Running => _gcs.Values.ToArray();
 
-    public async Task<SeatProcess> StartAsync(SeatConfig seat, bool wipe = false, TimeSpan? timeout = null, CancellationToken ct = default)
+    public async Task<GcsProcess> StartAsync(GcsConfig gcs, bool wipe = false, TimeSpan? timeout = null, CancellationToken ct = default)
     {
-        if (_seats.ContainsKey(seat.Instance))
-            throw new InvalidOperationException($"Seat instance {seat.Instance} is already running.");
+        if (_gcs.ContainsKey(gcs.Instance))
+            throw new InvalidOperationException($"GCS instance {gcs.Instance} is already running.");
 
-        var plan = SeatLaunchPlan.Create(seat, _sitlRoot, wipe, _executable);
+        var plan = GcsLaunchPlan.Create(gcs, _sitlRoot, wipe, _executable);
         Directory.CreateDirectory(plan.WorkingDirectory);
         await File.WriteAllTextAsync(Path.Combine(plan.WorkingDirectory, plan.DefaultsFileName), plan.DefaultsContent, ct);
 
@@ -48,9 +48,9 @@ public sealed class SeatLauncher : IAsyncDisposable
 
         try
         {
-            var client = await ConnectAsync(seat.HostPort, process, timeout ?? TimeSpan.FromSeconds(20), ct);
-            var running = new SeatProcess(seat, process, client);
-            _seats[seat.Instance] = running;
+            var client = await ConnectAsync(gcs.HostPort, process, timeout ?? TimeSpan.FromSeconds(20), ct);
+            var running = new GcsProcess(gcs, process, client);
+            _gcs[gcs.Instance] = running;
             return running;
         }
         catch
@@ -63,12 +63,12 @@ public sealed class SeatLauncher : IAsyncDisposable
 
     public async Task StopAsync(int instance)
     {
-        if (_seats.TryRemove(instance, out var seat)) await seat.DisposeAsync();
+        if (_gcs.TryRemove(instance, out var gcs)) await gcs.DisposeAsync();
     }
 
     public async Task StopAllAsync()
     {
-        foreach (var instance in _seats.Keys.ToArray()) await StopAsync(instance);
+        foreach (var instance in _gcs.Keys.ToArray()) await StopAsync(instance);
     }
 
     public async ValueTask DisposeAsync() => await StopAllAsync();

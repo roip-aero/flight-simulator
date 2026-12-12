@@ -3,18 +3,18 @@ using UavTrainer.Lessons;
 namespace UavTrainer.Runtime;
 
 /// <summary>
-/// Runs one class: starts its seats, keeps class time, fires scheduled malfunctions, and applies live controls
+/// Runs one class: starts its GCS, keeps class time, fires scheduled malfunctions, and applies live controls
 /// (pause, resume, inject, clear, end). Persists the class state as it changes.
 /// </summary>
 public sealed class ClassRuntime : IAsyncDisposable
 {
     readonly TrainingClass _class;
-    readonly ISeatSessionFactory _factory;
+    readonly IGcsSessionFactory _factory;
     readonly IMalfunctionEffects _effects;
     readonly IWeatherEffects? _weatherEffects;
     readonly LessonStore _store;
     readonly SemaphoreSlim _gate = new(1, 1);
-    readonly Dictionary<int, ISeatSession> _seats = new();
+    readonly Dictionary<int, IGcsSession> _gcs = new();
     readonly Dictionary<Guid, ActiveMalfunction> _active = new();
     readonly HashSet<Guid> _fired = new();
     readonly List<RuntimeEvent> _events = new();
@@ -22,7 +22,7 @@ public sealed class ClassRuntime : IAsyncDisposable
     Task? _loop;
     DateTime? _startedUtc;
 
-    public ClassRuntime(TrainingClass cls, ISeatSessionFactory factory, IMalfunctionEffects effects, LessonStore store, ClassClock? clock = null, IWeatherEffects? weatherEffects = null)
+    public ClassRuntime(TrainingClass cls, IGcsSessionFactory factory, IMalfunctionEffects effects, LessonStore store, ClassClock? clock = null, IWeatherEffects? weatherEffects = null)
     {
         _weatherEffects = weatherEffects;
         Weather = cls.Lesson.Weather;
@@ -51,8 +51,8 @@ public sealed class ClassRuntime : IAsyncDisposable
         try
         {
             if (State != ClassState.Created) throw new InvalidOperationException($"Class is {State}, not Created.");
-            // Start every seat and wait for all of them, so a failure can't leave the others running untracked.
-            var attempts = _class.Seats.Select(s => Task.Run(() => _factory.StartAsync(s, _class.Lesson, ct))).ToList();
+            // Start every GCS and wait for all of them, so a failure can't leave the others running untracked.
+            var attempts = _class.Gcs.Select(s => Task.Run(() => _factory.StartAsync(s, _class.Lesson, ct))).ToList();
             try { await Task.WhenAll(attempts); } catch { /* inspected below */ }
             var started = attempts.Where(t => t.IsCompletedSuccessfully).Select(t => t.Result).ToList();
             if (attempts.Any(t => !t.IsCompletedSuccessfully))
@@ -60,14 +60,14 @@ public sealed class ClassRuntime : IAsyncDisposable
                 foreach (var s in started) await s.DisposeAsync();
                 throw attempts.First(t => !t.IsCompletedSuccessfully).Exception!.InnerExceptions[0];
             }
-            foreach (var s in started) _seats[s.Seat.Number] = s;
+            foreach (var s in started) _gcs[s.Gcs.Number] = s;
 
             await ApplyWeatherAsync(ct);
             _startedUtc = DateTime.UtcNow;
             State = ClassState.Running;
             Clock.Start();
             Persist();
-            Emit("class-started", null, $"{_seats.Count} seat(s)");
+            Emit("class-started", null, $"{_gcs.Count} GCS");
             _loop = Task.Run(() => LoopAsync(_cts.Token));
         }
         finally { _gate.Release(); }
@@ -81,7 +81,7 @@ public sealed class ClassRuntime : IAsyncDisposable
             if (State != ClassState.Running) throw new InvalidOperationException($"Class is {State}, not Running.");
             Clock.Pause();
             State = ClassState.Paused;
-            await Task.WhenAll(_seats.Values.Select(s => s.FreezeAsync(ct)));
+            await Task.WhenAll(_gcs.Values.Select(s => s.FreezeAsync(ct)));
             Persist();
             Emit("class-paused", null, "");
         }
@@ -94,7 +94,7 @@ public sealed class ClassRuntime : IAsyncDisposable
         try
         {
             if (State != ClassState.Paused) throw new InvalidOperationException($"Class is {State}, not Paused.");
-            await Task.WhenAll(_seats.Values.Select(s => s.UnfreezeAsync(ct)));
+            await Task.WhenAll(_gcs.Values.Select(s => s.UnfreezeAsync(ct)));
             State = ClassState.Running;
             Clock.Start();
             Persist();
@@ -113,8 +113,8 @@ public sealed class ClassRuntime : IAsyncDisposable
             Clock.Pause();
             var wasLive = State is ClassState.Running or ClassState.Paused;
             State = ClassState.Ended;
-            foreach (var s in _seats.Values) await s.DisposeAsync();
-            _seats.Clear();
+            foreach (var s in _gcs.Values) await s.DisposeAsync();
+            _gcs.Clear();
             _active.Clear();
             Persist();
             if (wasLive) Emit("class-ended", null, "");
@@ -125,7 +125,7 @@ public sealed class ClassRuntime : IAsyncDisposable
 
     // ---- weather
 
-    /// <summary>Changes the weather for every seat in the class.</summary>
+    /// <summary>Changes the weather for every GCS in the class.</summary>
     public async Task SetWeatherAsync(Weather weather, CancellationToken ct = default)
     {
         var errors = LessonValidator.ValidateWeather(weather);
@@ -144,26 +144,26 @@ public sealed class ClassRuntime : IAsyncDisposable
     async Task ApplyWeatherAsync(CancellationToken ct)
     {
         if (_weatherEffects is null) return;
-        await Task.WhenAll(_seats.Values.Select(async seat =>
+        await Task.WhenAll(_gcs.Values.Select(async gcs =>
         {
-            try { await _weatherEffects.ApplyAsync(seat, Weather, ct); }
-            catch (Exception ex) when (ex is not OperationCanceledException) { Emit("effect-error", seat.Seat.Number, $"weather: {ex.Message}"); }
+            try { await _weatherEffects.ApplyAsync(gcs, Weather, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { Emit("effect-error", gcs.Gcs.Number, $"weather: {ex.Message}"); }
         }));
     }
 
     // ---- malfunctions
 
-    /// <summary>Instructor injects a malfunction on a seat, now. Returns the active entry; clear it by its id.</summary>
-    public async Task<ActiveMalfunction> InjectAsync(int seat, MalfunctionKind kind, int? motorIndex = null, double? durationSeconds = null, CancellationToken ct = default)
+    /// <summary>Instructor injects a malfunction on a GCS, now. Returns the active entry; clear it by its id.</summary>
+    public async Task<ActiveMalfunction> InjectAsync(int gcsNumber, MalfunctionKind kind, int? motorIndex = null, double? durationSeconds = null, CancellationToken ct = default)
     {
         await _gate.WaitAsync(ct);
         try
         {
             if (State != ClassState.Running) throw new InvalidOperationException($"Class is {State}; malfunctions can only be injected while it is running.");
-            if (!_seats.ContainsKey(seat)) throw new ArgumentException($"No seat {seat} in this class.", nameof(seat));
+            if (!_gcs.ContainsKey(gcsNumber)) throw new ArgumentException($"No GCS {gcsNumber} in this class.", nameof(gcsNumber));
             if (kind == MalfunctionKind.VtolMotorFailure && motorIndex is not (>= 1 and <= 4)) throw new ArgumentException("VTOL motor failure needs a motor index 1..4.", nameof(motorIndex));
             var now = Clock.Elapsed.TotalSeconds;
-            var m = new ActiveMalfunction(Guid.NewGuid(), seat, kind, motorIndex, now, Scheduled: false, durationSeconds is { } d ? now + d : null);
+            var m = new ActiveMalfunction(Guid.NewGuid(), gcsNumber, kind, motorIndex, now, Scheduled: false, durationSeconds is { } d ? now + d : null);
             await ActivateAsync(m, ct);
             return m;
         }
@@ -203,8 +203,8 @@ public sealed class ClassRuntime : IAsyncDisposable
             foreach (var m in _class.Lesson.Malfunctions.Where(m => m.AtSeconds is { } t && t <= elapsed && !_fired.Contains(m.Id)))
             {
                 _fired.Add(m.Id);
-                if (!_seats.ContainsKey(m.Seat)) { Emit("malfunction-skipped", m.Seat, $"{m.Kind}: seat not in class"); continue; }
-                await ActivateAsync(new ActiveMalfunction(m.Id, m.Seat, m.Kind, m.MotorIndex, elapsed, Scheduled: true,
+                if (!_gcs.ContainsKey(m.GcsNumber)) { Emit("malfunction-skipped", m.GcsNumber, $"{m.Kind}: GCS not in class"); continue; }
+                await ActivateAsync(new ActiveMalfunction(m.Id, m.GcsNumber, m.Kind, m.MotorIndex, elapsed, Scheduled: true,
                                                           m.DurationSeconds is { } d ? elapsed + d : null), ct);
             }
         }
@@ -221,7 +221,7 @@ public sealed class ClassRuntime : IAsyncDisposable
     async Task ActivateAsync(ActiveMalfunction m, CancellationToken ct)
     {
         lock (_active) _active[m.Id] = m;
-        Emit("malfunction-on", m.Seat, Describe(m) + (m.Scheduled ? " (scheduled)" : " (injected)"));
+        Emit("malfunction-on", m.GcsNumber, Describe(m) + (m.Scheduled ? " (scheduled)" : " (injected)"));
         await ApplyAsync(m, activated: true, ct);
     }
 
@@ -229,16 +229,16 @@ public sealed class ClassRuntime : IAsyncDisposable
     {
         var m = _active[id];
         lock (_active) _active.Remove(id);
-        Emit("malfunction-off", m.Seat, $"{Describe(m)} ({why})");
+        Emit("malfunction-off", m.GcsNumber, $"{Describe(m)} ({why})");
         await ApplyAsync(m, activated: false, ct);
     }
 
     async Task ApplyAsync(ActiveMalfunction m, bool activated, CancellationToken ct)
     {
-        if (!_seats.TryGetValue(m.Seat, out var seat)) return;
-        var onSeat = ActiveMalfunctions.Where(a => a.Seat == m.Seat).ToList();
-        try { await _effects.ApplyAsync(seat, m, activated, onSeat, ct); }
-        catch (Exception ex) when (ex is not OperationCanceledException) { Emit("effect-error", m.Seat, $"{Describe(m)}: {ex.Message}"); }
+        if (!_gcs.TryGetValue(m.GcsNumber, out var gcs)) return;
+        var onGcs = ActiveMalfunctions.Where(a => a.GcsNumber == m.GcsNumber).ToList();
+        try { await _effects.ApplyAsync(gcs, m, activated, onGcs, ct); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { Emit("effect-error", m.GcsNumber, $"{Describe(m)}: {ex.Message}"); }
     }
 
     static string Describe(ActiveMalfunction m) => m.MotorIndex is { } i ? $"{m.Kind} motor {i}" : m.Kind.ToString();
@@ -247,7 +247,7 @@ public sealed class ClassRuntime : IAsyncDisposable
 
     public ClassLive Live() => new(
         _class.Id, State, Clock.Elapsed.TotalSeconds,
-        _seats.Values.OrderBy(s => s.Seat.Number).Select(s => new SeatLive(s.Seat.Number, s.Telemetry, s.LinkDropped)).ToList(),
+        _gcs.Values.OrderBy(s => s.Gcs.Number).Select(s => new GcsLive(s.Gcs.Number, s.Telemetry, s.LinkDropped)).ToList(),
         ActiveMalfunctions, Weather);
 
     void Persist()
@@ -256,9 +256,9 @@ public sealed class ClassRuntime : IAsyncDisposable
         _store.SaveClass(_class with { State = State, StartedUtc = _startedUtc ?? _class.StartedUtc, EndedUtc = ended ?? _class.EndedUtc });
     }
 
-    void Emit(string kind, int? seat, string detail)
+    void Emit(string kind, int? gcsNumber, string detail)
     {
-        var e = new RuntimeEvent(DateTime.UtcNow, Clock.Elapsed.TotalSeconds, kind, seat, detail);
+        var e = new RuntimeEvent(DateTime.UtcNow, Clock.Elapsed.TotalSeconds, kind, gcsNumber, detail);
         lock (_events) _events.Add(e);
         Event?.Invoke(e);
     }

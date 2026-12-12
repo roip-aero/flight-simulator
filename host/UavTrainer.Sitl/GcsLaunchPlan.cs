@@ -3,7 +3,7 @@ using System.Text;
 namespace UavTrainer.Sitl;
 
 /// <summary>Everything needed to start one SITL process. Pure, so it can be tested without launching anything.</summary>
-public sealed record SeatLaunchPlan(
+public sealed record GcsLaunchPlan(
     string Executable,
     IReadOnlyList<string> Arguments,
     string WorkingDirectory,
@@ -30,31 +30,31 @@ public sealed record SeatLaunchPlan(
         return Path.GetFullPath(path, sitlRoot);
     }
 
-    public static SeatLaunchPlan Create(SeatConfig seat, string sitlRoot, bool wipe = false, string? executable = null)
+    public static GcsLaunchPlan Create(GcsConfig gcs, string sitlRoot, bool wipe = false, string? executable = null)
     {
         string Read(string name) => File.ReadAllText(Path.Combine(sitlRoot, "params", name));
 
-        // Vendor defaults, then our seat params, then the per-seat identity last so nothing overrides it.
+        // Vendor defaults, then our GCS params, then the per-GCS identity last so nothing overrides it.
         var defaults = new StringBuilder()
             .AppendLine(Read("quadplane.parm").TrimEnd())
-            .AppendLine(Read("seat.parm").TrimEnd())
-            .AppendLine($"MAV_SYSID {seat.SysId}")
+            .AppendLine(Read("gcs.parm").TrimEnd())
+            .AppendLine($"MAV_SYSID {gcs.SysId}")
             .ToString();
 
         var args = new List<string>
         {
             "--model", "quadplane",
             "--defaults", "defaults.parm",
-            "--home", seat.Home.ToString(),
-            $"-I{seat.Instance}",
+            "--home", gcs.Home.ToString(),
+            $"-I{gcs.Instance}",
             $"--serial5=sim:{GimbalDevice}:",
         };
         if (wipe) args.Add("-w");
 
-        return new SeatLaunchPlan(
+        return new GcsLaunchPlan(
             ResolveExecutable(sitlRoot, executable),
             args,
-            Path.Combine(sitlRoot, "run", $"seat{seat.Instance}"),
+            Path.Combine(sitlRoot, "run", $"gcs{gcs.Instance}"),
             "defaults.parm",
             defaults);
     }

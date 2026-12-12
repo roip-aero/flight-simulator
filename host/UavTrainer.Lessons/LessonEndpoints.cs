@@ -66,11 +66,11 @@ public static class LessonEndpoints
         classes.MapPost("", (CreateClassRequest body, LessonStore s) =>
         {
             if (s.GetLesson(body.LessonId) is not { } lesson) return Results.BadRequest(new { errors = new[] { "Unknown lesson." } });
-            if (body.SeatCount is < 1 or > LessonValidator.MaxSeats)
-                return Results.BadRequest(new { errors = new[] { $"Seat count must be 1..{LessonValidator.MaxSeats}." } });
+            if (body.GcsCount is < 1 or > LessonValidator.MaxGcs)
+                return Results.BadRequest(new { errors = new[] { $"GCS count must be 1..{LessonValidator.MaxGcs}." } });
 
-            var seats = Enumerable.Range(1, body.SeatCount).Select(n => new ClassSeat(n, SitlInstance: n - 1, SysId: n)).ToList();
-            var cls = new TrainingClass(Guid.NewGuid(), lesson.Id, lesson, seats, ClassState.Created, DateTime.UtcNow, null, null);
+            var gcs = Enumerable.Range(1, body.GcsCount).Select(n => new ClassGcs(n, SitlInstance: n - 1, SysId: n)).ToList();
+            var cls = new TrainingClass(Guid.NewGuid(), lesson.Id, lesson, gcs, ClassState.Created, DateTime.UtcNow, null, null);
             s.SaveClass(cls);
             return Results.Created($"/api/classes/{cls.Id}", cls);
         });
@@ -87,4 +87,4 @@ public static class LessonEndpoints
     }
 }
 
-public sealed record CreateClassRequest(Guid LessonId, int SeatCount);
+public sealed record CreateClassRequest(Guid LessonId, int GcsCount);

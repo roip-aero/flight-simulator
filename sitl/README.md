@@ -1,32 +1,32 @@
-# SITL seats
+# SITL GCS
 
 Pinned ArduPilot SITL (ArduPlane `PlaneStable`, 4.7.4-beta1, commit in `bin/git.txt`). These are the Cygwin binaries Mission Planner uses, from `firmware.ardupilot.org/Tools/MissionPlanner/sitl/PlaneStable/`. They run natively on Windows with no network.
 
-## Run a seat
+## Run a GCS
 
 ```powershell
-./sitl/run-seat.ps1 -Instance 0 -Wipe
+./sitl/run-gcs.ps1 -Instance 0 -Wipe
 ```
 
 - Instance N: SERIAL0 on TCP `5760+10N` (host router), SERIAL1 on `5762+10N` (spare).
-- Params are `params/quadplane.parm` (ArduPilot autotest defaults) + `params/seat.parm` (ours).
-- Runtime output goes to `run/seatN/`.
+- Params are `params/quadplane.parm` (ArduPilot autotest defaults) + `params/gcs.parm` (ours).
+- Runtime output goes to `run/gcsN/`.
 
 ## Windows, Linux and Docker
 
 The pinned `bin/ArduPlane.elf` is a **Cygwin Windows build**: it runs natively on Windows only. The host launcher (`UavTrainer.Sitl`) picks the SITL binary in this order:
 
-1. the `executable` argument to `SeatLauncher`,
+1. the `executable` argument to `GcsLauncher`,
 2. the `UAVTRAINER_SITL_EXE` environment variable (relative paths resolve against `sitl/`),
 3. `bin/ArduPlane.elf`.
 
-On Linux or in Docker, build ArduPlane SITL natively from the commit in `bin/git.txt` (`./waf configure --board sitl && ./waf plane`) and point `UAVTRAINER_SITL_EXE` at it. The params, ports and gimbal arguments are the same. Not yet tried: this path is untested on Linux. `run-seat.ps1` is Windows-only; the host launcher replaces it.
+On Linux or in Docker, build ArduPlane SITL natively from the commit in `bin/git.txt` (`./waf configure --board sitl && ./waf plane`) and point `UAVTRAINER_SITL_EXE` at it. The params, ports and gimbal arguments are the same. Not yet tried: this path is untested on Linux. `run-gcs.ps1` is Windows-only; the host launcher replaces it.
 
 ## MAVLink router (`host/UavTrainer.Mavlink`)
 
-`SeatRouter` joins one seat's SERIAL0 stream to its QGC over UDP. Frames are forwarded byte for byte; the host decodes heartbeat, attitude, global position, extended sys state and the gimbal's attitude status into `SeatTelemetry`.
+`GcsRouter` joins one GCS's SERIAL0 stream to its QGC over UDP. Frames are forwarded byte for byte; the host decodes heartbeat, attitude, global position, extended sys state and the gimbal's attitude status into `GcsTelemetry`.
 
-- QGC listens on UDP 14550 by default, so point `SeatRouterOptions.Qgc` at that port on the seat's PC. The router follows QGC's source address for replies.
+- QGC listens on UDP 14550 by default, so point `GcsRouterOptions.Qgc` at that port on the GCS PC. The router follows QGC's source address for replies.
 - `LinkDropped = true` blocks frames both ways between SITL and QGC (datalink loss). The host keeps its telemetry and can still send its own commands.
 - The host never sends heartbeats of its own. SITL's `FS_GCS` failsafe must see only the trainee's QGC, or datalink loss would never trigger.
 - The router requests `EXTENDED_SYS_STATE` itself after the first autopilot heartbeat.
@@ -34,15 +34,15 @@ On Linux or in Docker, build ArduPlane SITL natively from the commit in `bin/git
 
 ## Malfunction mapping (`host/UavTrainer.Runtime/SitlEffects.cs`)
 
-- **Seat system id is `MAV_SYSID`.** `SYSID_THISMAV` no longer exists in this build and is silently ignored (every seat came up as 1).
-- **Battery:** the vendor params have `BATT_MONITOR` 0, so `seat.parm` turns it on. Low battery sets `SIM_BATT_VOLTAGE` to 10.5 V (healthy 12.6 V); QGC warns below `BATT_LOW_VOLT` 10.8 V with no automatic action.
-- **Engines:** `SIM_ENGINE_FAIL` is rebuilt from all active engine failures on the seat, with `SIM_ENGINE_MUL` 0.
+- **GCS system id is `MAV_SYSID`.** `SYSID_THISMAV` no longer exists in this build and is silently ignored (every GCS came up as 1).
+- **Battery:** the vendor params have `BATT_MONITOR` 0, so `gcs.parm` turns it on. Low battery sets `SIM_BATT_VOLTAGE` to 10.5 V (healthy 12.6 V); QGC warns below `BATT_LOW_VOLT` 10.8 V with no automatic action.
+- **Engines:** `SIM_ENGINE_FAIL` is rebuilt from all active engine failures on the GCS, with `SIM_ENGINE_MUL` 0.
 - **Verified on live SITL:** every parameter is accepted and echoed back, and the battery voltage in telemetry sags and recovers. **Not verified:** the effect of an engine failure or wind on an aircraft in flight.
 - **Camera failure** has no effect until the CIGI sender exists (S7); the class reports an `effect-error`.
 
 ## Gotchas found in the day 1 spikes
 
-- **SITL exits when the SERIAL0 TCP client disconnects.** The host must hold that connection for the life of the seat.
+- **SITL exits when the SERIAL0 TCP client disconnects.** The host must hold that connection for the life of the GCS.
 - **Pausing SITL: suspend the process.** `SIM_SPEEDUP=0` is accepted but frames and physics keep going. Suspending the process (`NtSuspendProcess`, or `kill -STOP` on Linux) stops everything and it resumes cleanly (verified: 0 frames while suspended, normal rate after). While frozen no GCS heartbeat reaches SITL, so the runtime sets `FS_GCS_ENABL` 0 before freezing and restores it a couple of seconds after resuming. Not yet checked in flight: whether SITL's clock jumps after resume.
 - **SERIAL0 starts with a text banner** (`Init ArduPlane V…`, free RAM, etc.) before any MAVLink frame. The router must skip bytes until a frame header (0xFE v1 / 0xFD v2).
 - **A PANIC leaves the process alive, holding its ports.** Kill `ArduPlane.elf` before relaunching (note: the process name includes `.elf`).

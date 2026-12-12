@@ -13,7 +13,7 @@ public class LiveSitlTests
         get
         {
             var dir = new DirectoryInfo(AppContext.BaseDirectory);
-            while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "sitl", "params", "seat.parm"))) dir = dir.Parent;
+            while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "sitl", "params", "gcs.parm"))) dir = dir.Parent;
             return Path.Combine(dir!.FullName, "sitl");
         }
     }
@@ -29,47 +29,47 @@ public class LiveSitlTests
     }
 
     [Fact]
-    public async Task Real_class_starts_pauses_resumes_and_ends_a_sitl_seat()
+    public async Task Real_class_starts_pauses_resumes_and_ends_a_sitl_gcs()
     {
-        if (!OperatingSystem.IsWindows() || !File.Exists(SeatLaunchPlan.ResolveExecutable(SitlRoot))) return;
+        if (!OperatingSystem.IsWindows() || !File.Exists(GcsLaunchPlan.ResolveExecutable(SitlRoot))) return;
 
         using var env = new Env();
-        await using var factory = new SitlSeatSessionFactory(new SitlSeatOptions(SitlRoot, n => new IPEndPoint(IPAddress.Loopback, 14550 + n - 1)));
+        await using var factory = new SitlGcsSessionFactory(new SitlGcsOptions(SitlRoot, n => new IPEndPoint(IPAddress.Loopback, 14550 + n - 1)));
         var lesson = Env.Lesson() with { Weather = new Weather(WindSpeedMps: 8, WindDirFromDeg: 270) };
-        var cls = env.NewClass(lesson, seats: 1);
+        var cls = env.NewClass(lesson, gcs: 1);
         await using var rt = new ClassRuntime(cls, factory,
             new CompositeMalfunctionEffects(new DatalinkMalfunctionEffects(), new SitlMalfunctionEffects()),
             env.Store, weatherEffects: new SitlWindEffects());
 
         await rt.StartAsync();
-        var seat = () => rt.Live().Seats.Single();
-        await WaitFor(() => Math.Abs(seat().Telemetry.LatitudeDeg - 32.4113) < 0.01, 30, "position near KAVQ");
+        var gcs = () => rt.Live().Gcs.Single();
+        await WaitFor(() => Math.Abs(gcs().Telemetry.LatitudeDeg - 32.4113) < 0.01, 30, "position near KAVQ");
 
         // Pause: SITL stops, telemetry stops changing, class time stops
         await rt.PauseAsync();
-        var frozen = seat().Telemetry;
+        var frozen = gcs().Telemetry;
         var t0 = rt.Clock.Elapsed;
         await Task.Delay(2000);
-        Assert.Same(frozen, seat().Telemetry);
+        Assert.Same(frozen, gcs().Telemetry);
         Assert.Equal(t0, rt.Clock.Elapsed);
         Assert.Equal(ClassState.Paused, rt.State);
 
         // Resume: telemetry flows again
         await rt.ResumeAsync();
-        await WaitFor(() => !ReferenceEquals(frozen, seat().Telemetry), 15, "telemetry after resume");
+        await WaitFor(() => !ReferenceEquals(frozen, gcs().Telemetry), 15, "telemetry after resume");
 
         // Datalink loss through the real router
         var m = await rt.InjectAsync(1, MalfunctionKind.DatalinkLoss);
-        Assert.True(seat().LinkDropped);
+        Assert.True(gcs().LinkDropped);
         await rt.ClearAsync(m.Id);
-        Assert.False(seat().LinkDropped);
+        Assert.False(gcs().LinkDropped);
 
         // SITL parameter malfunctions, confirmed by the real SITL
-        await WaitFor(() => seat().Telemetry.BatteryVolts > 12, 15, "healthy battery reading");
+        await WaitFor(() => gcs().Telemetry.BatteryVolts > 12, 15, "healthy battery reading");
         var battery = await rt.InjectAsync(1, MalfunctionKind.LowBattery);
-        await WaitFor(() => seat().Telemetry.BatteryVolts < 11, 15, "battery sag in telemetry");
+        await WaitFor(() => gcs().Telemetry.BatteryVolts < 11, 15, "battery sag in telemetry");
         await rt.ClearAsync(battery.Id);
-        await WaitFor(() => seat().Telemetry.BatteryVolts > 12, 15, "battery recovery");
+        await WaitFor(() => gcs().Telemetry.BatteryVolts > 12, 15, "battery recovery");
         foreach (var (kind, motor) in new (MalfunctionKind, int?)[] { (MalfunctionKind.GpsLoss, null), (MalfunctionKind.PusherFailure, null), (MalfunctionKind.VtolMotorFailure, 2) })
             await rt.ClearAsync((await rt.InjectAsync(1, kind, motor)).Id);
         await rt.SetWeatherAsync(new Weather(WindSpeedMps: 12, WindDirFromDeg: 180, WindTurbulence: 1));
