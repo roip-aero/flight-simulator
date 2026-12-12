@@ -28,7 +28,7 @@ Workstreams map to people:
 
 | ID | Task | Who | Est | needs |
 |---|---|---|---|---|
-| S3 | GCS launcher (seat in code): host starts/stops SITL with `-I n`, home position, seat params, `SYSID_THISMAV` per seat. | S | 1 | S0 |
+| S3 | GCS launcher (seat in code): host starts/stops SITL with `-I n`, home position, seat params, `MAV_SYSID` per seat. | S | 1 | S0 |
 | S4 | MAVLink router per seat: SITL ↔ host ↔ QGC (UDP). Parses position, attitude, gimbal and mode. Includes a drop-packets switch for datalink loss. | S | 2 | S3 |
 | S5 | Fixed GCS-failsafe seat params: datalink loss → RTL → VTOL land at home. **Done in `sitl/params/seat.parm`.** | S | 0.5 | S0 |
 | S5b | SITL terrain: generate SITL terrain data from the same 3DEP DEM so AGL and collisions match the IG. | S | 1 | T2 |

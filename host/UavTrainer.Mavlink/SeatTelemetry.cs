@@ -29,12 +29,15 @@ public sealed record SeatTelemetry
     public byte VtolState { get; init; }
     public byte LandedState { get; init; }
 
+    // SYS_STATUS (null until a battery monitor reports)
+    public double? BatteryVolts { get; init; }
+
     // GIMBAL_DEVICE_ATTITUDE_STATUS (gimbal component), body-relative, degrees
     public double? GimbalRollDeg { get; init; }
     public double? GimbalPitchDeg { get; init; }
     public double? GimbalYawDeg { get; init; }
 
-    public const uint MsgHeartbeat = 0, MsgAttitude = 30, MsgGlobalPositionInt = 33,
+    public const uint MsgHeartbeat = 0, MsgSysStatus = 1, MsgAttitude = 30, MsgGlobalPositionInt = 33,
                       MsgExtendedSysState = 245, MsgGimbalDeviceAttitudeStatus = 285;
 
     /// <summary>Returns the updated telemetry, or the same instance if the frame carries nothing we track.</summary>
@@ -47,6 +50,12 @@ public sealed record SeatTelemetry
             {
                 var p = f.PayloadPadded(9);
                 return this with { CustomMode = BinaryPrimitives.ReadUInt32LittleEndian(p), BaseMode = p[6] };
+            }
+            case MsgSysStatus when f.CompId == 1:
+            {
+                // wire order: three u32 sensor masks, load u16, voltage_battery u16 (mV, 0xFFFF = unknown)
+                var mv = BinaryPrimitives.ReadUInt16LittleEndian(f.PayloadPadded(16)[14..]);
+                return this with { BatteryVolts = mv is 0 or ushort.MaxValue ? null : mv / 1000.0 };
             }
             case MsgAttitude:
             {

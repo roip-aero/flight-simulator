@@ -36,7 +36,7 @@ public class SeatLaunchPlanTests
     {
         var plan = SeatLaunchPlan.Create(SeatConfig.ForInstance(1), SitlRoot);
         var lines = plan.DefaultsContent.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal("SYSID_THISMAV 2", lines[^1]);
+        Assert.Equal("MAV_SYSID 2", lines[^1]);
         Assert.Contains(lines, l => l.StartsWith("FS_GCS_ENABL"));
     }
 

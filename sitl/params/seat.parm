@@ -14,3 +14,8 @@ MNT1_PITCH_MIN   -90
 MNT1_PITCH_MAX   25
 MNT1_YAW_MIN     -160
 MNT1_YAW_MAX     160
+
+# Battery monitoring (off in the vendor defaults) so a low-battery malfunction shows up in QGC.
+# Warning only: BATT_FS_LOW_ACT stays 0 and the trainee decides what to do. SIM_BATT_VOLTAGE drives it.
+BATT_MONITOR     4
+BATT_LOW_VOLT    10.8

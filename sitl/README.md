@@ -32,6 +32,14 @@ On Linux or in Docker, build ArduPlane SITL natively from the commit in `bin/git
 - The router requests `EXTENDED_SYS_STATE` itself after the first autopilot heartbeat.
 - The CRC is not checked on forwarded frames (trusted local link); only the host's own frames are built with a CRC.
 
+## Malfunction mapping (`host/UavTrainer.Runtime/SitlEffects.cs`)
+
+- **Seat system id is `MAV_SYSID`.** `SYSID_THISMAV` no longer exists in this build and is silently ignored (every seat came up as 1).
+- **Battery:** the vendor params have `BATT_MONITOR` 0, so `seat.parm` turns it on. Low battery sets `SIM_BATT_VOLTAGE` to 10.5 V (healthy 12.6 V); QGC warns below `BATT_LOW_VOLT` 10.8 V with no automatic action.
+- **Engines:** `SIM_ENGINE_FAIL` is rebuilt from all active engine failures on the seat, with `SIM_ENGINE_MUL` 0.
+- **Verified on live SITL:** every parameter is accepted and echoed back, and the battery voltage in telemetry sags and recovers. **Not verified:** the effect of an engine failure or wind on an aircraft in flight.
+- **Camera failure** has no effect until the CIGI sender exists (S7); the class reports an `effect-error`.
+
 ## Gotchas found in the day 1 spikes
 
 - **SITL exits when the SERIAL0 TCP client disconnects.** The host must hold that connection for the life of the seat.

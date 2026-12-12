@@ -27,7 +27,8 @@ public static class RuntimeEndpoints
                 IPEndPoint.TryParse(config[$"Seats:Qgc:{seat}"] ?? "", out var ep) ? ep : new IPEndPoint(IPAddress.Loopback, 14550 + seat - 1);
             return new SitlSeatSessionFactory(new SitlSeatOptions(root, QgcFor, config["Sitl:Executable"]));
         });
-        services.AddSingleton<IMalfunctionEffects>(new DatalinkMalfunctionEffects());
+        services.AddSingleton<IMalfunctionEffects>(new CompositeMalfunctionEffects(new DatalinkMalfunctionEffects(), new SitlMalfunctionEffects()));
+        services.AddSingleton<IWeatherEffects, SitlWindEffects>();
         services.AddSingleton<ClassRegistry>();
         return services;
     }
@@ -65,8 +66,13 @@ public static class RuntimeEndpoints
         });
 
         g.MapDelete("malfunctions/{activeId:guid}", async (Guid id, Guid activeId, ClassRegistry reg, CancellationToken ct) =>
-            reg.Get(id) is not { } r ? Results.NotFound()
-            : await r.ClearAsync(activeId, ct) ? Results.NoContent() : Results.NotFound());
+        {
+            if (reg.Get(id) is not { } r) return Results.NotFound();
+            return await Guard(async () => await r.ClearAsync(activeId, ct) ? Results.NoContent() : Results.NotFound());
+        });
+
+        g.MapPut("weather", async (Guid id, Weather body, ClassRegistry reg, CancellationToken ct) =>
+            await Live(id, reg, async r => await r.SetWeatherAsync(body, ct)));
 
         return app;
     }

@@ -4,6 +4,17 @@ public static class LessonValidator
 {
     public const int MaxSeats = 3;
 
+    public static IReadOnlyList<string> ValidateWeather(Weather w)
+    {
+        var e = new List<string>();
+        if (w.WindSpeedMps is < 0 or > 40) e.Add("Wind speed must be between 0 and 40 m/s.");
+        if (w.WindDirFromDeg is < 0 or >= 360) e.Add("Wind direction must be in [0, 360).");
+        if (w.WindTurbulence is < 0 or > 10) e.Add("Wind turbulence must be between 0 and 10.");
+        if (w.CloudCoverPct is < 0 or > 100) e.Add("Cloud cover must be between 0 and 100 %.");
+        if (w.VisibilityM is < 50 or > 100_000) e.Add("Visibility must be between 50 m and 100 km.");
+        return e;
+    }
+
     /// <summary>Returns problems with the lesson; empty means valid.</summary>
     public static IReadOnlyList<string> Validate(Lesson l)
     {
@@ -14,12 +25,7 @@ public static class LessonValidator
         if (l.Home.Lon is < -180 or > 180) e.Add("Home longitude must be between -180 and 180.");
         if (l.Home.HeadingDeg is < 0 or >= 360) e.Add("Home heading must be in [0, 360).");
 
-        var w = l.Weather ?? new Weather();
-        if (w.WindSpeedMps is < 0 or > 40) e.Add("Wind speed must be between 0 and 40 m/s.");
-        if (w.WindDirFromDeg is < 0 or >= 360) e.Add("Wind direction must be in [0, 360).");
-        if (w.WindTurbulence is < 0 or > 10) e.Add("Wind turbulence must be between 0 and 10.");
-        if (w.CloudCoverPct is < 0 or > 100) e.Add("Cloud cover must be between 0 and 100 %.");
-        if (w.VisibilityM is < 50 or > 100_000) e.Add("Visibility must be between 50 m and 100 km.");
+        e.AddRange(ValidateWeather(l.Weather ?? new Weather()));
 
         foreach (var m in l.Malfunctions ?? [])
         {

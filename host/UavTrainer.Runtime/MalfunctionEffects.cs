@@ -3,8 +3,7 @@ using UavTrainer.Lessons;
 namespace UavTrainer.Runtime;
 
 /// <summary>
-/// Effects the runtime owns today. Datalink loss only needs the router. The SITL parameter mapping
-/// (engines, GPS, battery, wind) and camera failure over CIGI belong to S8/S7 and plug in by wrapping this.
+/// Datalink loss only needs the router. The SITL parameter malfunctions are in <see cref="SitlMalfunctionEffects"/>.
 /// </summary>
 public sealed class DatalinkMalfunctionEffects : IMalfunctionEffects
 {

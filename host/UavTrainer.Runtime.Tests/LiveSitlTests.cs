@@ -35,8 +35,11 @@ public class LiveSitlTests
 
         using var env = new Env();
         await using var factory = new SitlSeatSessionFactory(new SitlSeatOptions(SitlRoot, n => new IPEndPoint(IPAddress.Loopback, 14550 + n - 1)));
-        var cls = env.NewClass(Env.Lesson(), seats: 1);
-        await using var rt = new ClassRuntime(cls, factory, new DatalinkMalfunctionEffects(), env.Store);
+        var lesson = Env.Lesson() with { Weather = new Weather(WindSpeedMps: 8, WindDirFromDeg: 270) };
+        var cls = env.NewClass(lesson, seats: 1);
+        await using var rt = new ClassRuntime(cls, factory,
+            new CompositeMalfunctionEffects(new DatalinkMalfunctionEffects(), new SitlMalfunctionEffects()),
+            env.Store, weatherEffects: new SitlWindEffects());
 
         await rt.StartAsync();
         var seat = () => rt.Live().Seats.Single();
@@ -60,6 +63,17 @@ public class LiveSitlTests
         Assert.True(seat().LinkDropped);
         await rt.ClearAsync(m.Id);
         Assert.False(seat().LinkDropped);
+
+        // SITL parameter malfunctions, confirmed by the real SITL
+        await WaitFor(() => seat().Telemetry.BatteryVolts > 12, 15, "healthy battery reading");
+        var battery = await rt.InjectAsync(1, MalfunctionKind.LowBattery);
+        await WaitFor(() => seat().Telemetry.BatteryVolts < 11, 15, "battery sag in telemetry");
+        await rt.ClearAsync(battery.Id);
+        await WaitFor(() => seat().Telemetry.BatteryVolts > 12, 15, "battery recovery");
+        foreach (var (kind, motor) in new (MalfunctionKind, int?)[] { (MalfunctionKind.GpsLoss, null), (MalfunctionKind.PusherFailure, null), (MalfunctionKind.VtolMotorFailure, 2) })
+            await rt.ClearAsync((await rt.InjectAsync(1, kind, motor)).Id);
+        await rt.SetWeatherAsync(new Weather(WindSpeedMps: 12, WindDirFromDeg: 180, WindTurbulence: 1));
+        Assert.DoesNotContain(rt.Events, ev => ev.Kind == "effect-error");
 
         await rt.EndAsync();
         await Task.Delay(500);

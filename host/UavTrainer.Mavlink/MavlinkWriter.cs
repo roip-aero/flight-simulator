@@ -48,6 +48,21 @@ public static class MavlinkWriter
         return Frame(seq, ParamSetId, ParamSetCrcExtra, payload);
     }
 
+    public const uint ParamRequestReadId = 20;
+    const byte ParamRequestReadCrcExtra = 214;
+
+    /// <summary>PARAM_REQUEST_READ by name (index -1); SITL answers with PARAM_VALUE.</summary>
+    public static byte[] ParamRequestRead(byte seq, byte targetSys, byte targetComp, string name)
+    {
+        if (name.Length is 0 or > 16) throw new ArgumentException("Parameter name must be 1..16 characters.", nameof(name));
+        var payload = new byte[20];
+        BinaryPrimitives.WriteInt16LittleEndian(payload, -1);
+        payload[2] = targetSys;
+        payload[3] = targetComp;
+        System.Text.Encoding.ASCII.GetBytes(name, payload.AsSpan(4, 16));
+        return Frame(seq, ParamRequestReadId, ParamRequestReadCrcExtra, payload);
+    }
+
     static byte[] Frame(byte seq, uint msgId, byte crcExtra, byte[] fullPayload)
     {
         // v2 truncates trailing zero bytes (keeping at least one).

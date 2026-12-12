@@ -11,6 +11,7 @@ public sealed class ClassRuntime : IAsyncDisposable
     readonly TrainingClass _class;
     readonly ISeatSessionFactory _factory;
     readonly IMalfunctionEffects _effects;
+    readonly IWeatherEffects? _weatherEffects;
     readonly LessonStore _store;
     readonly SemaphoreSlim _gate = new(1, 1);
     readonly Dictionary<int, ISeatSession> _seats = new();
@@ -21,8 +22,10 @@ public sealed class ClassRuntime : IAsyncDisposable
     Task? _loop;
     DateTime? _startedUtc;
 
-    public ClassRuntime(TrainingClass cls, ISeatSessionFactory factory, IMalfunctionEffects effects, LessonStore store, ClassClock? clock = null)
+    public ClassRuntime(TrainingClass cls, ISeatSessionFactory factory, IMalfunctionEffects effects, LessonStore store, ClassClock? clock = null, IWeatherEffects? weatherEffects = null)
     {
+        _weatherEffects = weatherEffects;
+        Weather = cls.Lesson.Weather;
         _class = cls;
         _factory = factory;
         _effects = effects;
@@ -33,6 +36,9 @@ public sealed class ClassRuntime : IAsyncDisposable
     public Guid ClassId => _class.Id;
     public ClassState State { get; private set; } = ClassState.Created;
     public ClassClock Clock { get; }
+
+    /// <summary>The class's current weather: the lesson's until the instructor changes it.</summary>
+    public Weather Weather { get; private set; }
     public event Action<RuntimeEvent>? Event;
 
     public IReadOnlyList<RuntimeEvent> Events { get { lock (_events) return _events.ToArray(); } }
@@ -56,6 +62,7 @@ public sealed class ClassRuntime : IAsyncDisposable
             }
             foreach (var s in started) _seats[s.Seat.Number] = s;
 
+            await ApplyWeatherAsync(ct);
             _startedUtc = DateTime.UtcNow;
             State = ClassState.Running;
             Clock.Start();
@@ -116,6 +123,34 @@ public sealed class ClassRuntime : IAsyncDisposable
         if (_loop is not null) try { await _loop; } catch (OperationCanceledException) { }
     }
 
+    // ---- weather
+
+    /// <summary>Changes the weather for every seat in the class.</summary>
+    public async Task SetWeatherAsync(Weather weather, CancellationToken ct = default)
+    {
+        var errors = LessonValidator.ValidateWeather(weather);
+        if (errors.Count > 0) throw new ArgumentException(string.Join(" ", errors), nameof(weather));
+        await _gate.WaitAsync(ct);
+        try
+        {
+            if (State != ClassState.Running) throw new InvalidOperationException($"Class is {State}; weather can only be changed while it is running.");
+            Weather = weather;
+            Emit("weather", null, $"wind {weather.WindSpeedMps} m/s from {weather.WindDirFromDeg}, visibility {weather.VisibilityM} m, cloud {weather.CloudCoverPct}%, {weather.Precipitation}");
+            await ApplyWeatherAsync(ct);
+        }
+        finally { _gate.Release(); }
+    }
+
+    async Task ApplyWeatherAsync(CancellationToken ct)
+    {
+        if (_weatherEffects is null) return;
+        await Task.WhenAll(_seats.Values.Select(async seat =>
+        {
+            try { await _weatherEffects.ApplyAsync(seat, Weather, ct); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { Emit("effect-error", seat.Seat.Number, $"weather: {ex.Message}"); }
+        }));
+    }
+
     // ---- malfunctions
 
     /// <summary>Instructor injects a malfunction on a seat, now. Returns the active entry; clear it by its id.</summary>
@@ -141,6 +176,8 @@ public sealed class ClassRuntime : IAsyncDisposable
         try
         {
             if (!_active.ContainsKey(activeId)) return false;
+            // A frozen SITL can't confirm the change.
+            if (State != ClassState.Running) throw new InvalidOperationException($"Class is {State}; malfunctions can only be cleared while it is running.");
             await DeactivateAsync(activeId, "cleared", ct);
             return true;
         }
@@ -211,7 +248,7 @@ public sealed class ClassRuntime : IAsyncDisposable
     public ClassLive Live() => new(
         _class.Id, State, Clock.Elapsed.TotalSeconds,
         _seats.Values.OrderBy(s => s.Seat.Number).Select(s => new SeatLive(s.Seat.Number, s.Telemetry, s.LinkDropped)).ToList(),
-        ActiveMalfunctions);
+        ActiveMalfunctions, Weather);
 
     void Persist()
     {

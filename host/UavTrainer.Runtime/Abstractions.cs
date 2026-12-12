@@ -53,4 +53,5 @@ public sealed record ClassLive(
     ClassState State,
     double ElapsedSeconds,
     IReadOnlyList<SeatLive> Seats,
-    IReadOnlyList<ActiveMalfunction> ActiveMalfunctions);
+    IReadOnlyList<ActiveMalfunction> ActiveMalfunctions,
+    Weather Weather);

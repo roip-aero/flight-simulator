@@ -26,7 +26,20 @@ public sealed class SitlSeatSessionFactory : ISeatSessionFactory, IAsyncDisposab
         var process = await _launcher.StartAsync(config, wipe: true, ct: ct);
         var router = new SeatRouter(process.Stream, new SeatRouterOptions(_options.QgcForSeat(seat.Number)));
         router.Start();
-        return new SitlSeatSession(seat, config.Instance, process, router, _launcher);
+        var session = new SitlSeatSession(seat, config.Instance, process, router, _launcher);
+
+        // Ready means the autopilot is talking: parameters sent before that are lost.
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+        while (!router.AutopilotSeen)
+        {
+            if (DateTime.UtcNow > deadline || process.HasExited)
+            {
+                await session.DisposeAsync();
+                throw new InvalidOperationException($"SITL for seat {seat.Number} sent no heartbeat.");
+            }
+            await Task.Delay(100, ct);
+        }
+        return session;
     }
 
     public ValueTask DisposeAsync() => _launcher.DisposeAsync();

@@ -38,7 +38,7 @@ public sealed record SeatLaunchPlan(
         var defaults = new StringBuilder()
             .AppendLine(Read("quadplane.parm").TrimEnd())
             .AppendLine(Read("seat.parm").TrimEnd())
-            .AppendLine($"SYSID_THISMAV {seat.SysId}")
+            .AppendLine($"MAV_SYSID {seat.SysId}")
             .ToString();
 
         var args = new List<string>

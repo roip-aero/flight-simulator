@@ -17,7 +17,13 @@ sealed class FakeSeat(ClassSeat seat) : ISeatSession
     public bool LinkDropped { get; set; }
     public bool Frozen { get; private set; }
     public bool Disposed { get; private set; }
-    public Task<bool> SetParamAsync(string name, float value, CancellationToken ct = default) => Task.FromResult(true);
+    public readonly Dictionary<string, float> Params = new();
+    public bool Confirms = true;
+    public Task<bool> SetParamAsync(string name, float value, CancellationToken ct = default)
+    {
+        if (Confirms) lock (Params) Params[name] = value;
+        return Task.FromResult(Confirms);
+    }
     public Task FreezeAsync(CancellationToken ct = default) { Frozen = true; return Task.CompletedTask; }
     public Task UnfreezeAsync(CancellationToken ct = default) { Frozen = false; return Task.CompletedTask; }
     public ValueTask DisposeAsync() { Disposed = true; return ValueTask.CompletedTask; }
@@ -272,6 +278,89 @@ public class ClassRuntimeTests
     }
 }
 
+public class SitlEffectTests
+{
+    static async Task<(Env, ClassRuntime)> Running(Weather? weather = null, params Malfunction[] ms)
+    {
+        var e = new Env();
+        var lesson = Env.Lesson(ms);
+        if (weather is not null) lesson = lesson with { Weather = weather };
+        var rt = new ClassRuntime(e.NewClass(lesson), e.Factory,
+            new CompositeMalfunctionEffects(new DatalinkMalfunctionEffects(), new SitlMalfunctionEffects()),
+            e.Store, e.Clock(), new SitlWindEffects());
+        await rt.StartAsync();
+        return (e, rt);
+    }
+
+    static FakeSeat Seat(Env e, int n) => e.Factory.Started.Single(s => s.Seat.Number == n);
+
+    [Fact]
+    public async Task Lesson_wind_is_applied_to_every_seat_at_start()
+    {
+        var (e, rt) = await Running(new Weather(WindSpeedMps: 8, WindDirFromDeg: 270, WindTurbulence: 2));
+        using var _ = e; await using var __ = rt;
+        foreach (var n in new[] { 1, 2 })
+        {
+            Assert.Equal(8, Seat(e, n).Params["SIM_WIND_SPD"]);
+            Assert.Equal(270, Seat(e, n).Params["SIM_WIND_DIR"]);
+            Assert.Equal(2, Seat(e, n).Params["SIM_WIND_TURB"]);
+        }
+    }
+
+    [Fact]
+    public async Task Gps_loss_touches_only_its_seat_and_clearing_restores_it()
+    {
+        var (e, rt) = await Running();
+        using var _ = e; await using var __ = rt;
+        var m = await rt.InjectAsync(1, MalfunctionKind.GpsLoss);
+        Assert.Equal(0, Seat(e, 1).Params["SIM_GPS1_ENABLE"]);
+        Assert.False(Seat(e, 2).Params.ContainsKey("SIM_GPS1_ENABLE"));
+        await rt.ClearAsync(m.Id);
+        Assert.Equal(1, Seat(e, 1).Params["SIM_GPS1_ENABLE"]);
+    }
+
+    [Fact]
+    public async Task Engine_failures_combine_into_one_mask()
+    {
+        var (e, rt) = await Running();
+        using var _ = e; await using var __ = rt;
+        var pusher = await rt.InjectAsync(1, MalfunctionKind.PusherFailure);
+        Assert.Equal(0b0000_0100, Seat(e, 1).Params["SIM_ENGINE_FAIL"]);
+        var m1 = await rt.InjectAsync(1, MalfunctionKind.VtolMotorFailure, motorIndex: 1);
+        var m4 = await rt.InjectAsync(1, MalfunctionKind.VtolMotorFailure, motorIndex: 4);
+        Assert.Equal(0b1001_0100, Seat(e, 1).Params["SIM_ENGINE_FAIL"]);
+        Assert.Equal(0, Seat(e, 1).Params["SIM_ENGINE_MUL"]);
+        await rt.ClearAsync(m1.Id);
+        Assert.Equal(0b1000_0100, Seat(e, 1).Params["SIM_ENGINE_FAIL"]);
+        await rt.ClearAsync(pusher.Id);
+        await rt.ClearAsync(m4.Id);
+        Assert.Equal(0, Seat(e, 1).Params["SIM_ENGINE_FAIL"]);
+    }
+
+    [Fact]
+    public async Task Low_battery_sags_the_voltage_and_clearing_restores_it()
+    {
+        var (e, rt) = await Running();
+        using var _ = e; await using var __ = rt;
+        var m = await rt.InjectAsync(2, MalfunctionKind.LowBattery);
+        Assert.Equal(SitlMalfunctionEffects.LowBatteryVolts, Seat(e, 2).Params["SIM_BATT_VOLTAGE"]);
+        await rt.ClearAsync(m.Id);
+        Assert.Equal(SitlMalfunctionEffects.HealthyBatteryVolts, Seat(e, 2).Params["SIM_BATT_VOLTAGE"]);
+    }
+
+    [Fact]
+    public async Task An_unconfirmed_parameter_and_an_unsupported_camera_failure_are_reported()
+    {
+        var (e, rt) = await Running();
+        using var _ = e; await using var __ = rt;
+        Seat(e, 1).Confirms = false;
+        await rt.InjectAsync(1, MalfunctionKind.GpsLoss);
+        Assert.Contains(rt.Events, ev => ev.Kind == "effect-error" && ev.Detail.Contains("SIM_GPS1_ENABLE"));
+        await rt.InjectAsync(2, MalfunctionKind.CameraFailure);
+        Assert.Contains(rt.Events, ev => ev.Kind == "effect-error" && ev.Seat == 2 && ev.Detail.Contains("CIGI"));
+    }
+}
+
 public sealed class ApiTests : IAsyncLifetime
 {
     readonly Env _env = new();
@@ -286,6 +375,7 @@ public sealed class ApiTests : IAsyncLifetime
         b.Services.AddLessons(b.Configuration);
         b.Services.AddSingleton<ISeatSessionFactory>(_env.Factory);
         b.Services.AddSingleton<IMalfunctionEffects>(new DatalinkMalfunctionEffects());
+        b.Services.AddSingleton<IWeatherEffects, SitlWindEffects>();
         b.Services.AddSingleton<ClassRegistry>();
         _app = b.Build();
         _app.MapLessonApi();
@@ -328,7 +418,14 @@ public sealed class ApiTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, (await _http.PostAsJsonAsync($"{url}/malfunctions", new InjectRequest(9, MalfunctionKind.GpsLoss), J)).StatusCode);
 
+        var weather = await _http.PutAsJsonAsync($"{url}/weather", new Weather(WindSpeedMps: 6, WindDirFromDeg: 90, VisibilityM: 800), J);
+        Assert.Equal(HttpStatusCode.OK, weather.StatusCode);
+        Assert.Equal(800, (await weather.Content.ReadFromJsonAsync<ClassLive>(J))!.Weather.VisibilityM);
+        Assert.All(_env.Factory.Started, s => Assert.Equal(6, s.Params["SIM_WIND_SPD"]));
+        Assert.Equal(HttpStatusCode.BadRequest, (await _http.PutAsJsonAsync($"{url}/weather", new Weather(WindSpeedMps: 99), J)).StatusCode);
+
         Assert.Equal(HttpStatusCode.OK, (await _http.PostAsync($"{url}/pause", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _http.DeleteAsync($"{url}/malfunctions/{active.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await _http.PostAsync($"{url}/pause", null)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await _http.PostAsync($"{url}/resume", null)).StatusCode);
 
