@@ -48,8 +48,34 @@ export type ClassLive = {
 }
 export type RuntimeEvent = { utc: string; elapsedSeconds: number; kind: string; gcsNumber: number | null; detail: string }
 export type LiveUpdate = { live: ClassLive; events: RuntimeEvent[] }
-export type TrainingClass = { id: string; lesson: Lesson; gcs: { number: number }[]; state: ClassState }
+export type TrainingClass = {
+  id: string
+  lesson: Lesson
+  gcs: { number: number }[]
+  state: ClassState
+  createdUtc: string
+  startedUtc: string | null
+}
 export type Point = { lat: number; lon: number; altM: number }
+
+const GCS_COLORS = ['cyan', 'magenta', 'lime'] as const
+export const gcsColor = (gcsNumber: number) => GCS_COLORS[(gcsNumber - 1) % GCS_COLORS.length]
+
+/** Ground speed from recorded positions (the recording holds no velocity): over the two seconds up to `t`. */
+export function groundSpeedOf(series: { elapsedSeconds: number; latitudeDeg: number; longitudeDeg: number }[], t: number): number {
+  let b: (typeof series)[number] | undefined
+  for (let i = series.length - 1; i >= 0; i--) {
+    const s = series[i]
+    if (s.elapsedSeconds > t) continue
+    b ??= s
+    if (b.elapsedSeconds - s.elapsedSeconds >= 2) {
+      const north = (b.latitudeDeg - s.latitudeDeg) * 111_320
+      const east = (b.longitudeDeg - s.longitudeDeg) * 111_320 * Math.cos((b.latitudeDeg * Math.PI) / 180)
+      return Math.hypot(north, east) / (b.elapsedSeconds - s.elapsedSeconds)
+    }
+  }
+  return 0
+}
 
 // ArduPlane flight mode numbers.
 const MODES: Record<number, string> = {

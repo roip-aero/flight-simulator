@@ -283,3 +283,68 @@ dialog::backdrop {
 .swatch.cyan { background: #00ffff; }
 .swatch.magenta { background: #ff00ff; }
 .swatch.lime { background: #00ff00; }
+
+.sidebar li .when {
+  display: block;
+  opacity: 0.75;
+}
+.replay {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.replay .map {
+  flex: 1;
+}
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--bg-2);
+  border-top: 1px solid var(--separator);
+}
+.timeline select {
+  width: auto;
+}
+.scrubber {
+  flex: 1;
+  min-width: 0;
+}
+.scrubber input {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--accent-fill);
+}
+/* Inset by half the range thumb, so a tick sits where the thumb stops for that time. */
+.ticks {
+  position: relative;
+  height: 8px;
+  margin: 0 8px;
+}
+.tick {
+  position: absolute;
+  width: 2px;
+  height: 8px;
+  margin-left: -1px;
+  background: var(--label-2);
+}
+.tick.failure {
+  background: var(--red-text);
+}
+.sidebar .events button {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 6px;
+  white-space: normal;
+  padding-inline: 4px;
+}
+.sidebar .events li {
+  display: block;
+  padding: 0;
+}
+.events li.future {
+  opacity: 0.55;
+}

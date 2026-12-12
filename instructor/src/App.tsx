@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ApiError, createClass, createLesson, deleteLesson, exportUrl, importLesson, listLessons, startClass, updateLesson } from './api.ts'
+import { ApiError, createClass, createLesson, deleteLesson, exportUrl, importLesson, listClasses, listLessons, startClass, updateLesson } from './api.ts'
 import ConfirmDialog, { type Confirm } from './ConfirmDialog.tsx'
 import { SelectField } from './fields.tsx'
 import Globe, { type Health, type Line, type MapPoint, type Marker } from './Globe.tsx'
 import Inspector, { type MapMode } from './Inspector.tsx'
 import { EMPTY_ID, MAX_GCS, newLesson, type Lesson } from './lesson.ts'
+import type { TrainingClass } from './live.ts'
 import './App.css'
 
 const errorsOf = (e: unknown) => (e instanceof ApiError ? e.errors : [String(e)])
 
-type Props = { health: Health | null; hostError: boolean; onStarted: (classId: string) => void }
+type Props = { health: Health | null; hostError: boolean; onStarted: (classId: string) => void
+  onDebrief: (classId: string) => void }
 
-export default function App({ health, hostError, onStarted }: Props) {
+export default function App({ health, hostError, onStarted, onDebrief }: Props) {
+  const [past, setPast] = useState<TrainingClass[]>([])
   const [gcsCount, setGcsCount] = useState('1')
   const [starting, setStarting] = useState(false)
   const [lessons, setLessons] = useState<Lesson[]>([])
@@ -34,6 +37,11 @@ export default function App({ health, hostError, onStarted }: Props) {
 
   useEffect(() => {
     listLessons().then(setLessons, (e) => setErrors(errorsOf(e)))
+    // Classes that were started; one that never ran has nothing to replay.
+    listClasses().then(
+      (all) => setPast(all.filter((c) => c.state !== 'Created' && c.startedUtc)),
+      (e) => setErrors(errorsOf(e)),
+    )
   }, [])
 
   /** Runs `then` now, or after the user agrees to lose unsaved changes. */
@@ -190,6 +198,21 @@ export default function App({ health, hostError, onStarted }: Props) {
           ))}
         </ul>
         {lessons.length === 0 && <p className="hint">No saved lessons yet.</p>}
+        {past.length > 0 && (
+          <>
+            <h2>Past Classes</h2>
+            <ul>
+              {past.map((c) => (
+                <li key={c.id}>
+                  <button type="button" onClick={() => leaving(() => onDebrief(c.id))}>
+                    {c.lesson.name}
+                    <span className="when">{new Date(c.startedUtc!).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <div className="buttons">
           <button type="button" className="prominent" onClick={() => leaving(() => open(newLesson(), true))}>
             New Lesson

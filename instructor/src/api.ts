@@ -1,5 +1,6 @@
 import type { Lesson, MalfunctionKind, Weather } from './lesson.ts'
 import type { ClassLive, RuntimeEvent, TrainingClass, Point } from './live.ts'
+import type { Recording } from './replay.ts'
 
 /** Errors from the host, one per problem, ready to show. */
 export class ApiError extends Error {
@@ -47,10 +48,10 @@ export const resumeClass = (id: string) => request<ClassLive>(`/api/classes/${id
 export const endClass = (id: string) => request<TrainingClass>(`/api/classes/${id}/end`, { method: 'POST' })
 export const getLive = (id: string) => request<ClassLive>(`/api/classes/${id}/live`)
 export const getEvents = (id: string) => request<RuntimeEvent[]>(`/api/classes/${id}/events`)
+export const listClasses = () => request<TrainingClass[]>('/api/classes')
+export const getRecording = (id: string) => request<Recording>(`/api/classes/${id}/recording`)
 export const getTracks = (id: string) =>
-  request<{ samples: { gcsNumber: number; latitudeDeg: number; longitudeDeg: number; altitudeMslM: number }[] }>(
-    `/api/classes/${id}/recording`,
-  ).then((r) => {
+  getRecording(id).then((r) => {
     const tracks: Record<number, Point[]> = {}
     for (const s of r.samples) (tracks[s.gcsNumber] ??= []).push({ lat: s.latitudeDeg, lon: s.longitudeDeg, altM: s.altitudeMslM })
     return tracks

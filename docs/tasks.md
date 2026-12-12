@@ -53,7 +53,7 @@ Workstreams map to people:
 | T5 | 3D models for the truck, cars and a person (free or own assets), stencil-tagged as hot. | T | 0.5 | G6 |
 | U3 | Live class view: SignalR telemetry, UAVs + CGF + tracks on CesiumJS, malfunction/weather/freeze controls per GCS/class. | U | 2 | U2, S6. **Done:** the app shows the live class (SignalR `/hubs/class`); IR, clouds and camera failure wait for the IG. |
 | S9 | Recorder: time-stamped state + event log per class session in SQLite. | S | 1 | S6. **Done:** `GET /api/classes/{id}/recording` returns events and 2 Hz tracks per GCS; recordings include CGF entities since T4. |
-| U4 | Debrief: replay of the track and entities on CesiumJS with an event timeline and scrubbing. | U | 1.5 | S9, U3 |
+| U4 | Debrief: replay of the track and entities on CesiumJS with an event timeline and scrubbing. | U | 1.5 | S9, U3. **Done:** the app lists past classes and replays tracks and entities with a scrubbable event timeline; ending a class opens its debrief. |
 
 ## Week 2, day 9–10: harden and rehearse
 

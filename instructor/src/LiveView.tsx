@@ -3,11 +3,12 @@ import { HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr'
 import * as api from './api.ts'
 import ConfirmDialog, { type Confirm } from './ConfirmDialog.tsx'
 import { NumberField, OptionalNumberField, Row, SelectField } from './fields.tsx'
-import Globe, { type Health, type Line, type MapColor, type Marker } from './Globe.tsx'
+import Globe, { type Health, type Line, type Marker } from './Globe.tsx'
 import { MALFUNCTIONS, formatClock, type Lesson, type MalfunctionKind, type Weather } from './lesson.ts'
 import {
   appendTrack,
   eventText,
+  gcsColor,
   groundSpeed,
   hasPosition,
   modeName,
@@ -18,9 +19,6 @@ import {
   type Point,
   type RuntimeEvent,
 } from './live.ts'
-
-const GCS_COLORS: MapColor[] = ['cyan', 'magenta', 'lime']
-const colorOf = (gcsNumber: number) => GCS_COLORS[(gcsNumber - 1) % GCS_COLORS.length]
 
 type Props = { health: Health | null; classId: string; onEnded: () => void }
 
@@ -122,7 +120,7 @@ export default function LiveView({ health, classId, onEnded }: Props) {
           lon: t.longitudeDeg,
           altM: t.altitudeMslM,
           text: `GCS ${g.gcsNumber}`,
-          color: colorOf(g.gcsNumber),
+          color: gcsColor(g.gcsNumber),
           size: 14,
         })
     }
@@ -132,7 +130,7 @@ export default function LiveView({ health, classId, onEnded }: Props) {
   const lines = useMemo<Line[]>(
     () => [
       ...(lesson?.cgfEntities.map((e) => ({ id: e.id, points: e.path, color: 'yellow' as const })) ?? []),
-      ...Object.entries(tracks).map(([n, points]) => ({ id: `track${n}`, points, color: colorOf(Number(n)) })),
+      ...Object.entries(tracks).map(([n, points]) => ({ id: `track${n}`, points, color: gcsColor(Number(n)) })),
     ],
     [lesson, tracks],
   )
@@ -270,7 +268,7 @@ function GcsPanel(props: {
   return (
     <section aria-labelledby={id}>
       <h2 id={id}>
-        <span className={`swatch ${colorOf(gcsNumber)}`} aria-hidden="true" /> GCS {gcsNumber}
+        <span className={`swatch ${gcsColor(gcsNumber)}`} aria-hidden="true" /> GCS {gcsNumber}
       </h2>
       <p className="readout">
         <span>{t.armed ? 'Armed' : 'Disarmed'} · {modeName(t.customMode)}</span>
