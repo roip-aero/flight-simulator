@@ -1,0 +1,20 @@
+# PC A, the instructor PC (ADR 0006). See docs/docker.md.
+services:
+  host:
+    image: uavtrainer-host
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "5080:5080" # instructor app, API and /tiles
+    environment:
+      # Where each GCS's QGroundControl listens. QGC_IP is the GCS PC's address, as numbers (not a name).
+      Gcs__Qgc__1: "${QGC_IP:-127.0.0.1}:14550"
+      Gcs__Qgc__2: "${QGC_IP:-127.0.0.1}:14551"
+      Gcs__Qgc__3: "${QGC_IP:-127.0.0.1}:14552"
+    volumes:
+      - ./terrain/out:/tiles:ro
+      - data:/data # lessons, classes and recordings
+
+volumes:
+  data:

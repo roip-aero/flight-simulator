@@ -110,7 +110,7 @@ One class, 1 GCS, 2 PCs: PC A runs the host + SITL in Docker with the instructor
 
 ## Platforms
 
-Demo target: PC A is Windows with Docker Desktop (host + Linux SITL in containers, instructor in Chrome); PC B is Windows with the IG and QGC. The host, instructor app and tile pipeline are cross-platform (.NET 10, web, bash + docker). The Unreal IG and QGroundControl need a GPU and a display, so they stay on the GCS PC. The Docker stack and the Linux SITL build are untested.
+Demo target: PC A is Windows with Docker Desktop (host + Linux SITL in containers, instructor in Chrome); PC B is Windows with the IG and QGC. The host, instructor app and tile pipeline are cross-platform (.NET 10, web, bash + docker). The Unreal IG and QGroundControl need a GPU and a display, so they stay on the GCS PC. The Docker stack and the Linux SITL build run on one PC; the two-PC link to a real QGC is not yet tried.
 
 ## Repo layout
 

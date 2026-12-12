@@ -1,0 +1,11 @@
+# Only what the Dockerfile copies.
+*
+!host
+!instructor
+!sitl/bin/git.txt
+!sitl/params
+host/**/bin
+host/**/obj
+host/UavTrainer.Host/data
+host/UavTrainer.Host/wwwroot
+instructor/node_modules

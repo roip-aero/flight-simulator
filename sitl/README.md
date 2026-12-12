@@ -20,7 +20,7 @@ The pinned `bin/ArduPlane.elf` is a **Cygwin Windows build**: it runs natively o
 2. the `UAVTRAINER_SITL_EXE` environment variable (relative paths resolve against `sitl/`),
 3. `bin/ArduPlane.elf`.
 
-On Linux or in Docker, build ArduPlane SITL natively from the commit in `bin/git.txt` (`./waf configure --board sitl && ./waf plane`) and point `UAVTRAINER_SITL_EXE` at it. The params, ports and gimbal arguments are the same. Not yet tried: this path is untested on Linux. `run-gcs.ps1` is Windows-only; the host launcher replaces it.
+On Linux or in Docker (the `Dockerfile` does this, see [docs/docker.md](../docs/docker.md)), build ArduPlane SITL natively from the commit in `bin/git.txt` (`./waf configure --board sitl && ./waf plane`) and point `UAVTRAINER_SITL_EXE` at it. The params, ports and gimbal arguments are the same. Checked in Docker on the ground: start, telemetry, pause, resume and end. Not flown. `run-gcs.ps1` is Windows-only; the host launcher replaces it.
 
 ## MAVLink router (`host/UavTrainer.Mavlink`)
 

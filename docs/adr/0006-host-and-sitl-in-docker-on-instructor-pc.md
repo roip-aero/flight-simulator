@@ -14,4 +14,4 @@ This keeps the instructor-side placement from [0004](0004-all-sitl-on-instructor
 
 ## Consequences
 
-The Linux SITL build in Docker is untested. PC A remains a single point of failure, acceptable for a demo.
+The Linux SITL build runs in Docker Desktop (see [docker.md](../docker.md)); the two-PC link to a real QGC is not yet tried. PC A remains a single point of failure, acceptable for a demo.
